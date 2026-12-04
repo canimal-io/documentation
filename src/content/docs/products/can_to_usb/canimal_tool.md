@@ -167,7 +167,7 @@ These need firmware 0.1.4 or later:
 
 - `identify`. On older firmware the tool says so and suggests `canimal update`.
 - `stats`. On older firmware it reports that no statistics are available.
-- Device-timed captures (shown as `device-timed`). They also need a Linux driver that passes the hardware timestamps on. On macOS and Windows, captures are always `host-timed`: the time the host read the frame, which varies with USB and scheduling. So are captures over several units, because the units' clocks are not synchronised.
+- Device-timed captures (shown as `device-timed`). They also need Linux with kernel 6.1 or later. On macOS and Windows, captures are always `host-timed`: the time the host read the frame, which varies with USB and scheduling. So are captures over several units, because the units' clocks are not synchronised.
 
 On Linux, `stats` needs USB access, so run it with `sudo`. `identify` needs root too, unless `sudo canimal install-permissions` has been run and you have logged out and in again.
 
