@@ -39,7 +39,7 @@ const labels = { 'macos-arm64': 'macOS, Apple silicon', 'macos-x86_64': 'macOS, 
       <dt>SHA-256</dt><dd><code>{latest.canimal.sha256}</code></dd>
     </dl>
     <p>Check the download, install it and run it:</p>
-    <pre><code>sha256sum canimal-linux-x86_64
+    <pre tabindex="0"><code>sha256sum canimal-linux-x86_64
 sudo install -m 755 canimal-linux-x86_64 /usr/local/bin/canimal
 canimal --help</code></pre>
     {others.map(o => (
@@ -53,7 +53,7 @@ canimal --help</code></pre>
         {o.platform.startsWith('macos') && (
           <>
             <p>The macOS files need macOS 15 or later. They are not signed by Apple yet, so Gatekeeper blocks the first run. Check the download, remove the quarantine flag, install it and run it:</p>
-            <pre><code>shasum -a 256 {fileName(o.file)}
+            <pre tabindex="0"><code>shasum -a 256 {fileName(o.file)}
 xattr -d com.apple.quarantine {fileName(o.file)}
 sudo mkdir -p /usr/local/bin
 sudo install -m 755 {fileName(o.file)} /usr/local/bin/canimal
@@ -63,7 +63,7 @@ canimal --help</code></pre>
         {o.platform.startsWith('windows') && (
           <>
             <p>Check the download in PowerShell, then install it for your user and add its folder to your PATH:</p>
-            <pre><code>Get-FileHash {fileName(o.file)} -Algorithm SHA256
+            <pre tabindex="0"><code>Get-FileHash {fileName(o.file)} -Algorithm SHA256
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\canimal" | Out-Null
 Move-Item {fileName(o.file)} "$env:LOCALAPPDATA\canimal\canimal.exe"
 [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$env:LOCALAPPDATA\canimal", 'User')</code></pre>
