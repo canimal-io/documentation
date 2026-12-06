@@ -31,17 +31,17 @@ const labels = { 'macos-arm64': 'macOS, Apple silicon', 'macos-x86_64': 'macOS, 
 {latest?.canimal && (
   <section class="canimal-tool" aria-labelledby="canimal-tool">
     <h3 id="canimal-tool">canimal command-line tool</h3>
-    <p>One file, no install, no Python. It finds the CAN-USB, captures, sends and updates firmware. Version {latest.version}.</p>
+    <p>One file, no Python. It finds the CAN-USB, captures, sends and updates firmware. Version {latest.version}. Download the file for your computer, check it, and install it as <code>canimal</code> in a folder on your PATH.</p>
     <h4>Linux (x86-64)</h4>
     <dl>
       <dt>File</dt><dd><a href={latest.canimal.file} download>{fileName(latest.canimal.file)}</a></dd>
       <dt>Size</dt><dd>{formatSize(latest.canimal.size)}</dd>
       <dt>SHA-256</dt><dd><code>{latest.canimal.sha256}</code></dd>
     </dl>
-    <p>Check the download, make it executable and run it:</p>
+    <p>Check the download, install it and run it:</p>
     <pre><code>sha256sum canimal-linux-x86_64
-chmod +x canimal-linux-x86_64
-./canimal-linux-x86_64 --help</code></pre>
+sudo install -m 755 canimal-linux-x86_64 /usr/local/bin/canimal
+canimal --help</code></pre>
     {others.map(o => (
       <>
         <h4>{labels[o.platform]}</h4>
@@ -52,18 +52,22 @@ chmod +x canimal-linux-x86_64
         </dl>
         {o.platform.startsWith('macos') && (
           <>
-            <p>The macOS files need macOS 15 or later. They are not signed by Apple yet, so Gatekeeper blocks the first run. Check the download, remove the quarantine flag and run it:</p>
+            <p>The macOS files need macOS 15 or later. They are not signed by Apple yet, so Gatekeeper blocks the first run. Check the download, remove the quarantine flag, install it and run it:</p>
             <pre><code>shasum -a 256 {fileName(o.file)}
-chmod +x {fileName(o.file)}
 xattr -d com.apple.quarantine {fileName(o.file)}
-./{fileName(o.file)} --help</code></pre>
+sudo mkdir -p /usr/local/bin
+sudo install -m 755 {fileName(o.file)} /usr/local/bin/canimal
+canimal --help</code></pre>
           </>
         )}
         {o.platform.startsWith('windows') && (
           <>
-            <p>Check the download in PowerShell, then run it:</p>
+            <p>Check the download in PowerShell, then install it for your user and add its folder to your PATH:</p>
             <pre><code>Get-FileHash {fileName(o.file)} -Algorithm SHA256
-.\{fileName(o.file)} --help</code></pre>
+New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\canimal" | Out-Null
+Move-Item {fileName(o.file)} "$env:LOCALAPPDATA\canimal\canimal.exe"
+[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$env:LOCALAPPDATA\canimal", 'User')</code></pre>
+            <p>Open a new PowerShell window, then run <code>canimal --help</code>.</p>
             <p>Windows needs the WinUSB driver on the CAN-USB before the tool can open it.</p>
           </>
         )}
