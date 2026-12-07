@@ -222,8 +222,13 @@ for (const patch of [
   { canimal: { file: `/firmware/can-usb/${v0}/canimal-linux-x86_64`, size: 0, sha256: '0'.repeat(64) } },
   { canimal: { file: `/firmware/can-usb/${v0}/canimal-linux-x86_64`, size: 1, sha256: '0'.repeat(64), others: [{ platform: 'macos-arm64', file: `/firmware/can-usb/${v0}/other`, size: 1, sha256: '0'.repeat(64) }] } },
   { canimal: { file: `/firmware/can-usb/${v0}/canimal-linux-x86_64`, size: 1, sha256: '0'.repeat(64), others: [{ platform: 'plan9', file: `/firmware/can-usb/${v0}/canimal-plan9`, size: 1, sha256: '0'.repeat(64) }] } },
+  { canimal: { file: `/firmware/can-usb/${v0}/canimal-linux-x86_64`, size: 1, sha256: '0'.repeat(64), others: [{ platform: 'linux-arm64', file: `/firmware/can-usb/${v0}/other`, size: 1, sha256: '0'.repeat(64) }] } },
   { min_bootloader: '0.1' }, { min_bootloader: undefined },
 ]) assert.throws(bad(patch), undefined, `Should reject ${JSON.stringify(patch)}`);
+// A linux-arm64 entry in the tool list is accepted; the manifest is valid with or without it.
+const armTool = { file: `/firmware/can-usb/${v0}/canimal-linux-x86_64`, size: 1, sha256: '0'.repeat(64), others: [{ platform: 'linux-arm64', file: `/firmware/can-usb/${v0}/canimal-linux-arm64`, size: 1, sha256: '0'.repeat(64) }] };
+assert.deepEqual(validateEntry({ ...fixture.releases[0], canimal: armTool }), []);
+assert.deepEqual(validateEntry({ ...fixture.releases[0], canimal: { ...armTool, others: [] } }), []);
 // The built page lists every manifest entry; with none it shows the empty state.
 const fw = load(read('dist/products/can_to_usb/firmware/index.html'))('main').text();
 for (const r of manifest.releases) assert.ok(fw.includes(r.version) && fw.includes(r.sha256), `Page omits ${r.version}`);
