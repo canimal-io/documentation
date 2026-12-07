@@ -54,6 +54,7 @@ export function sitePathError(p, version, what) {
 
 // Other platforms of the canimal tool: canimal.others[].platform -> the one file name allowed for it.
 export const TOOL_FILES = {
+  'linux-arm64': 'canimal-linux-arm64',
   'macos-arm64': 'canimal-macos-arm64',
   'macos-x86_64': 'canimal-macos-x86_64',
   'windows-x86_64': 'canimal-windows-x86_64.exe',

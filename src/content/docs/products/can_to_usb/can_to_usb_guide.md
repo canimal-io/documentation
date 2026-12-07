@@ -7,7 +7,7 @@ slug: "products/can_to_usb/can_to_usb_guide"
 
 The CAN-USB connects a computer to up to three CAN buses over USB-C. On Linux it uses the kernel's SocketCAN `gs_usb` driver, so no extra driver is needed: each channel appears as a network interface (`can0`, `can1`, `can2`).
 
-This guide covers Linux and classic CAN. Steps for macOS and Windows will be added when host software for them is released; until then, [contact us](https://canimal.io). For CAN FD, see [CAN FD](#can-fd-can-0-only-firmware-013-and-later).
+This guide covers Linux and classic CAN. On macOS and Windows, use the [`canimal` tool](/products/can_to_usb/canimal_tool/). For CAN FD, see [CAN FD](#can-fd-can-0-only-firmware-013-and-later).
 
 ## Connectors and channels
 

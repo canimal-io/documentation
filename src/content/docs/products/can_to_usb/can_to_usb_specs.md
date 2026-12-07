@@ -66,7 +66,7 @@ slug: "products/can_to_usb/can_to_usb_specs"
 
 ### Timestamp Resolution
 
-- < 42 μs. Hardware timestamps are enabled in an upcoming firmware update.
+- < 42 μs. Device timestamps are available from firmware 0.1.3: over Linux SocketCAN, and with the `canimal` tool over USB on macOS and Windows.
 
 ###  Product Dimensions
 

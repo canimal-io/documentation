@@ -8,7 +8,7 @@ if (override && !isFixtureManifestPath(override)) throw new Error('FIRMWARE_MANI
 const manifest = JSON.parse(readFileSync(override || 'src/data/firmware/can-usb.json', 'utf8'));
 const { latest, older } = selectReleases(manifest);
 const others = latest?.canimal?.others ?? [];
-const labels = { 'macos-arm64': 'macOS, Apple silicon', 'macos-x86_64': 'macOS, Intel', 'windows-x86_64': 'Windows, x64' };
+const labels = { 'linux-arm64': 'Linux, arm64 (Raspberry Pi, Jetson)', 'macos-arm64': 'macOS, Apple silicon', 'macos-x86_64': 'macOS, Intel', 'windows-x86_64': 'Windows, x64' };
 ---
 {!latest && older.length === 0 && (
   <p><strong>No public release yet; contact support for firmware updates.</strong></p>
@@ -50,6 +50,14 @@ canimal --help</code></pre>
           <dt>Size</dt><dd>{formatSize(o.size)}</dd>
           <dt>SHA-256</dt><dd><code>{o.sha256}</code></dd>
         </dl>
+        {o.platform.startsWith('linux') && (
+          <>
+            <p>Check the download, install it and run it:</p>
+            <pre tabindex="0"><code>sha256sum {fileName(o.file)}
+sudo install -m 755 {fileName(o.file)} /usr/local/bin/canimal
+canimal --help</code></pre>
+          </>
+        )}
         {o.platform.startsWith('macos') && (
           <>
             <p>The macOS files need macOS 15 or later. They are not signed by Apple yet, so Gatekeeper blocks the first run. Check the download, remove the quarantine flag, install it and run it:</p>
