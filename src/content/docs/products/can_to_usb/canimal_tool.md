@@ -159,7 +159,7 @@ Differences from Linux:
 
 The macOS files need macOS 15 or later and are not signed by Apple. The [firmware page](/products/can_to_usb/firmware/) shows the step for the first run. macOS may ask once to allow the accessory.
 
-On Windows, the CAN-USB needs the WinUSB driver before the tool can open it.
+On Windows, firmware newer than 0.1.4 needs no driver install. Firmware 0.1.4 and older needs a firmware update first, or the WinUSB driver installed with Zadig.
 
 ## Firmware versions
 
