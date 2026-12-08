@@ -7,7 +7,7 @@ slug: "products/can_to_usb/canimal_tool"
 
 `canimal` is one file. It needs no install and no Python. It finds the CAN-USB, shows its status, sets bit rate and termination, captures and decodes frames, sends frames, and updates the firmware. It also includes an MCP server, so an AI assistant can use the adapter.
 
-It runs on Linux (x86-64), macOS (Apple silicon and Intel) and Windows (x64).
+It runs on Linux (x86-64 and arm64), macOS (Apple silicon and Intel) and Windows (x64). The Linux files are static, so they run on any distribution.
 
 ## Download
 
@@ -16,6 +16,7 @@ Download the file for your system from the ["canimal command-line tool" section]
 | System | File |
 | --- | --- |
 | Linux x86-64 | `canimal-linux-x86_64` |
+| Linux arm64 (Raspberry Pi, Jetson) | `canimal-linux-arm64` |
 | macOS, Apple silicon | `canimal-macos-arm64` |
 | macOS, Intel | `canimal-macos-x86_64` |
 | Windows x64 | `canimal-windows-x86_64.exe` |
@@ -72,7 +73,7 @@ Every command takes `--help`. Most take `--json`.
 | `status` | Show each channel's state, bit rate, termination and error counters. |
 | `setup` | Set bit rate, data rate (`--data-bitrate`, CAN FD, channel 0 only), termination (0 or 120), listen-only, and bring a channel up or down. |
 | `name` | Give a unit a name to use instead of its serial number. |
-| `identify` | Blink a unit's LED so you can tell which one it is. |
+| `identify` | Blink one channel's LED so you can tell which unit it is. `--off` stops a blink started from another terminal (macOS and Windows). |
 | `capture` | Capture frames from one or more channels to a candump, ASC or BLF file. |
 | `summarize` | Per-ID summary of a capture. |
 | `decode` | Decode a capture, or live frames, with a DBC file. |
@@ -124,7 +125,7 @@ Requests go out on ID 0x7DF, with flow control on 0x7E0 to 0x7E7 for long answer
 
 ## MCP server
 
-`canimal mcp` runs an MCP server on standard input and output. An AI assistant that supports MCP can then use the adapter. The tools are `devices`, `name`, `status`, `stats`, `identify`, `health`, `setup`, `send`, `replay`, `obd`, `capture`, `summarize`, `decode`, `j1939_decode`, `diff` and `j1939_nodes`.
+`canimal mcp` runs an MCP server on standard input and output. An AI assistant that supports MCP can then use the adapter. Its 16 tools are `devices`, `name`, `status`, `stats`, `identify`, `health`, `setup`, `send`, `replay`, `obd`, `capture`, `summarize`, `decode`, `j1939_decode`, `diff` and `j1939_nodes`.
 
 The tools take the same unit and channel as the command line and return the same data as `--json`. `capture` writes every frame to a file in `~/.local/share/canimal/captures` and returns the file's path, the counts and a per-ID summary of up to 50 IDs, not the frames. It needs the channel up in listen-only mode unless `normal` is set (then the adapter acknowledges frames), and runs for at most 60 seconds (default 10).
 
@@ -147,19 +148,20 @@ Claude Desktop: add this under `mcpServers` in `claude_desktop_config.json`, the
 
 ## macOS and Windows
 
-`devices`, `status`, `capture`, `setup` and `send` work as on Linux, with the same serial numbers and channel numbers. Interfaces are named `usb:<serial>:<channel>`. The macOS and Windows files include libusb. The MCP server works too, except that the `decode` and `diff` tools cannot read live frames. `decode --live` and `diff --live` work on Linux only. Decoding and comparing capture files works everywhere.
+Commands work as on Linux, with the same serial numbers and channel numbers. Interfaces are named `usb:<serial>:<channel>`. The tool talks to the CAN-USB over USB and needs nothing else installed. The MCP server works the same.
 
 Differences from Linux:
 
-- Only one program holds the device at a time. Close other programs that use the CAN-USB first.
+- Several `canimal` commands can use one unit at the same time, for example `capture` in one terminal and `send` in another. The first command starts a background `canimal` process that holds the CAN-USB, and every command talks to it. It exits 3 seconds after the last command ends; there is nothing to start or stop. Other programs cannot open the CAN-USB while `canimal` holds it.
 - There is no `ip` command. `setup` talks to the device: termination is set on it at once. Bit rate, data rate and listen-only are saved in `channels.json` (in `~/.config/canimal/`), next to `devices.json`, and applied when a command opens the channel.
+- While a command has a channel open, `setup` cannot change that channel's bit rate, data rate, listen-only mode or up/down state. Termination can still change.
 - A channel counts as up once it has a bit rate. `--down` marks it down.
 - No root rights are needed.
 - `state` reads `STOPPED` while no command has the channel open. Frame counters are not available.
 
-The macOS files need macOS 15 or later and are not signed by Apple. The [firmware page](/products/can_to_usb/firmware/) shows the step for the first run. macOS may ask once to allow the accessory.
+The macOS files are not signed by Apple. The [firmware page](/products/can_to_usb/firmware/) shows the step for the first run. macOS may ask once to allow the accessory.
 
-On Windows, firmware newer than 0.1.4 needs no driver install. Firmware 0.1.4 and older needs a firmware update first, or the WinUSB driver installed with Zadig.
+On Windows, firmware 1.0.0 and later needs no driver install. Firmware 0.1.4 and older needs a firmware update first, or the WinUSB driver installed with Zadig.
 
 ## Firmware versions
 
@@ -167,7 +169,7 @@ These need firmware 0.1.4 or later:
 
 - `identify`. On older firmware the tool says so and suggests `canimal update`.
 - `stats`. On older firmware it reports that no statistics are available.
-- Device-timed captures (shown as `device-timed`). They also need Linux with kernel 6.1 or later. On macOS and Windows, captures are always `host-timed`: the time the host read the frame, which varies with USB and scheduling. So are captures over several units, because the units' clocks are not synchronised.
+- Device-timed captures (shown as `device-timed`). On Linux they also need kernel 6.1 or later. Otherwise captures are `host-timed`: the time the host read the frame, which varies with USB and scheduling. Captures over several units are always `host-timed`, because the units' clocks are not synchronised.
 
 On Linux, `stats` needs USB access, so run it with `sudo`. `identify` needs root too, unless `sudo canimal install-permissions` has been run and you have logged out and in again.
 

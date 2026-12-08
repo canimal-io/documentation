@@ -1,6 +1,6 @@
 ---
 title: Canimal CAN-USB User Guide
-description: Set up the Canimal CAN-USB on Linux, set bit rates and termination, send and receive frames, and use python-can.
+description: Set up the Canimal CAN-USB on Linux, macOS and Windows, set bit rates and termination, send and receive frames, and use python-can.
 slug: "products/can_to_usb/can_to_usb_guide"
 ---
 ## Introduction
@@ -178,11 +178,9 @@ with can.Bus(interface="socketcan", channel="can0") as bus:
 
 On macOS the `canimal` tool talks to the CAN-USB over USB. Each channel is named `usb:<serial>:<channel>`, and channel 0, 1 and 2 match the CAN 0, CAN 1 and CAN 2 labels. There is no `ip` or `candump`; use `canimal` for everything below.
 
-Tested on macOS 26.6.2 (Apple silicon) with `canimal` 0.1.4, the release file `canimal-macos-arm64`, and CAN-USB firmware 0.1.4.
-
 ### Install
 
-The file needs macOS 15 or later and includes libusb. Download `canimal-macos-arm64` (Apple silicon) or `canimal-macos-x86_64` (Intel) from the [firmware page](/products/can_to_usb/firmware/). The file is not signed by Apple, so macOS blocks the first run. Remove the block, make the file executable and put it on your `PATH`:
+The file has everything it needs; there is nothing else to install. Download `canimal-macos-arm64` (Apple silicon) or `canimal-macos-x86_64` (Intel) from the [firmware page](/products/can_to_usb/firmware/). The file is not signed by Apple, so macOS blocks the first run. Remove the block, make the file executable and put it on your `PATH`:
 
 ```sh
 xattr -d com.apple.quarantine canimal-macos-arm64
@@ -192,7 +190,7 @@ sudo install -m 755 canimal-macos-arm64 /usr/local/bin/canimal
 canimal --version
 ```
 
-Use the name of your own file. If `xattr` answers `No such xattr`, the file was not blocked; carry on. libusb is only needed if you install with `pip` instead: `brew install libusb`.
+Use the name of your own file. If `xattr` answers `No such xattr`, the file was not blocked; carry on.
 
 ### Check the adapter is detected
 
@@ -233,7 +231,7 @@ Termination takes effect at once. The bit rate is saved and applied when a comma
 canimal status
 ```
 
-`status` shows each channel as `up` once it has a bit rate, with its bit rate, termination and error counts. The frame counters read `None`; they are not available here.
+`status` shows each channel as `up` once it has a bit rate, with its bit rate, termination and error counts. The frame counters read `-`; they are not available here.
 
 ### Send and receive
 
@@ -253,7 +251,7 @@ canimal capture --channel 2 --duration 10 --normal --out can2.log
 
 The command prints how many frames and error frames it wrote, and the file name. `--normal` lets the adapter acknowledge frames from other nodes while it captures; leave it out to capture without acknowledging.
 
-Only one `canimal` command holds the CAN-USB at a time. Run `send` and `capture` one after the other: started while the other is running, the second stops with `cannot open CAN-USB ... LIBUSB_ERROR_ACCESS`. So a single unit cannot capture its own frames from the command line. To see frames from another node, connect that node to the channel you capture on.
+Several `canimal` commands can use one unit at the same time, so you can capture in one terminal and send in another. The first command starts a background `canimal` process that holds the CAN-USB, and every command talks to it. It exits 3 seconds after the last command ends; there is nothing to start or stop. While a command has a channel open, `setup` cannot change that channel's bit rate, listen-only mode or up/down state; termination can still change. Other programs cannot open the CAN-USB while `canimal` holds it.
 
 ## Windows
 
@@ -263,7 +261,7 @@ On Windows the `canimal` tool talks to the CAN-USB over USB. Each channel is nam
 
 ### Install
 
-Firmware newer than 0.1.4 binds the WinUSB driver by itself, so no driver install is needed. Download `canimal-windows-x86_64.exe` from the [firmware page](/products/can_to_usb/firmware/), rename it `canimal.exe` and put it in a folder on your `PATH`. Then:
+Firmware 1.0.0 and later binds the WinUSB driver by itself, so no driver install is needed. Download `canimal-windows-x86_64.exe` from the [firmware page](/products/can_to_usb/firmware/), rename it `canimal.exe` and put it in a folder on your `PATH`. Then:
 
 ```powershell
 canimal --version
@@ -301,7 +299,7 @@ Termination takes effect at once. The bit rate is saved and applied when a comma
 canimal status
 ```
 
-`status` shows each channel as `up` once it has a bit rate, with its bit rate, termination and error counts. The frame counters read `None`; they are not available here.
+`status` shows each channel as `up` once it has a bit rate, with its bit rate, termination and error counts. The frame counters read `-`; they are not available here.
 
 ### Send and receive
 
@@ -321,7 +319,7 @@ canimal capture --channel 2 --duration 10 --normal --out can2.log
 
 The command prints how many frames and error frames it wrote, and the file name. `--normal` lets the adapter acknowledge frames from other nodes while it captures; leave it out to capture without acknowledging.
 
-Only one `canimal` command holds the CAN-USB at a time. Run `send` and `capture` one after the other: started while the other is running, the second stops with `cannot open CAN-USB ... LIBUSB_ERROR_ACCESS`. So a single unit cannot capture its own frames from the command line. To see frames from another node, connect that node to the channel you capture on.
+Several `canimal` commands can use one unit at the same time, so you can capture in one terminal and send in another. The first command starts a background `canimal` process that holds the CAN-USB, and every command talks to it. It exits 3 seconds after the last command ends; there is nothing to start or stop. While a command has a channel open, `setup` cannot change that channel's bit rate, listen-only mode or up/down state; termination can still change. Other programs cannot open the CAN-USB while `canimal` holds it.
 
 <!-- Placeholder: firmware updates on Windows. Write this section once a canimal release bundles dfu-util into canimal.exe and `canimal update` works on Windows.
 
