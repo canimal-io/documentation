@@ -46,7 +46,7 @@
     },
     "products/can_to_usb/firmware.mdx": {
       "sourceCommit": "new in ENG-24",
-      "bodySha256": "282243af03f73bec5ef7252d16971d53e670fc6296b2749fec02ee6628485de2",
+      "bodySha256": "edeb7dc75429b4802e7b82511feb731777fe1f85bfbf39bd316697b34c07f963",
       "legacyHeadingIds": [
         "downloads",
         "update-guide",

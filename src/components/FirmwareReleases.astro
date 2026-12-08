@@ -76,7 +76,7 @@ New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\canimal" | Out-Null
 Move-Item {fileName(o.file)} "$env:LOCALAPPDATA\canimal\canimal.exe"
 [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$env:LOCALAPPDATA\canimal", 'User')</code></pre>
             <p>Open a new PowerShell window, then run <code>canimal --help</code>.</p>
-            <p>Firmware 1.0.0 and later needs no driver on Windows. Firmware 0.1.4 and older needs the WinUSB driver, installed with Zadig, or a firmware update first. <code>canimal.exe</code> includes <code>dfu-util</code> for <code>canimal update</code>.</p>
+            <p>Firmware 1.0.0 and later needs no driver on Windows. Firmware 0.1.4 and older needs the WinUSB driver, or a firmware update from Linux or macOS first; the <a href="/products/can_to_usb/can_to_usb_guide/#windows">user guide</a> explains. <code>canimal.exe</code> includes <code>dfu-util</code> for <code>canimal update</code>.</p>
           </>
         )}
       </>
