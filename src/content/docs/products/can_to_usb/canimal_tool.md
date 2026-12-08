@@ -161,7 +161,7 @@ Differences from Linux:
 
 The macOS files are not signed by Apple. The [firmware page](/products/can_to_usb/firmware/) shows the step for the first run. macOS may ask once to allow the accessory.
 
-On Windows, firmware 1.0.0 and later needs no driver install. Firmware 0.1.4 and older needs a firmware update first, or the WinUSB driver installed with Zadig.
+On Windows, firmware 1.0.0 and later needs no driver install. Firmware 0.1.4 and older needs the WinUSB driver installed with Zadig, for the CAN-USB and for the update-mode device (1d50:0005) that appears during the update. Otherwise update it from Linux or macOS.
 
 ## Firmware versions
 

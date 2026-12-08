@@ -180,11 +180,10 @@ On macOS the `canimal` tool talks to the CAN-USB over USB. Each channel is named
 
 ### Install
 
-The file has everything it needs; there is nothing else to install. Download `canimal-macos-arm64` (Apple silicon) or `canimal-macos-x86_64` (Intel) from the [firmware page](/products/can_to_usb/firmware/). The file is not signed by Apple, so macOS blocks the first run. Remove the block, make the file executable and put it on your `PATH`:
+The file has everything it needs, except that `canimal update` needs `dfu-util` (`brew install dfu-util`). Download `canimal-macos-arm64` (Apple silicon) or `canimal-macos-x86_64` (Intel) from the [firmware page](/products/can_to_usb/firmware/). The file is not signed by Apple, so macOS blocks the first run. Remove the block and install the file on your `PATH`:
 
 ```sh
 xattr -d com.apple.quarantine canimal-macos-arm64
-chmod +x canimal-macos-arm64
 sudo mkdir -p /usr/local/bin
 sudo install -m 755 canimal-macos-arm64 /usr/local/bin/canimal
 canimal --version
@@ -267,7 +266,7 @@ Firmware 1.0.0 and later binds the WinUSB driver by itself, so no driver install
 canimal --version
 ```
 
-Firmware 0.1.4 and older needs a firmware update first, or the WinUSB driver installed with [Zadig](https://zadig.akeo.ie/).
+Firmware 0.1.4 and older does not bind WinUSB by itself. Update it to 1.0.0 from Linux or macOS, or install the WinUSB driver with [Zadig](https://zadig.akeo.ie/) twice: for the CAN-USB, and for the update-mode device (1d50:0005) that appears during the update. Without the second step, the update puts the unit in update mode and then cannot find it.
 
 ### Check the adapter is detected
 
