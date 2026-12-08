@@ -336,10 +336,15 @@ The command prints how many frames and error frames it wrote, and the file name.
 
 Several `canimal` commands can use one unit at the same time, so you can capture in one terminal and send in another. The first command starts a background `canimal` process that holds the CAN-USB, and every command talks to it. It exits 3 seconds after the last command ends; there is nothing to start or stop. While a command has a channel open, `setup` cannot change that channel's bit rate, listen-only mode or up/down state; termination can still change. Other programs cannot open the CAN-USB while `canimal` holds it.
 
-<!-- Placeholder: firmware updates on Windows. Write this section once a canimal release bundles dfu-util into canimal.exe and `canimal update` works on Windows.
-
 ### Update the firmware
--->
+
+`canimal.exe` includes `dfu-util`, so there is nothing else to install. Download the firmware image (`.signed.bin`) from the [firmware page](/products/can_to_usb/firmware/), then:
+
+```powershell
+canimal update canimal-can-usb-<version>.signed.bin
+```
+
+If the update is interrupted, run the same command again. A unit on firmware 0.1.4 or older needs one update from Linux or macOS first, or the WinUSB driver installed with Zadig.
 
 ## CAN FD (CAN 0 only, firmware 0.1.3 and later)
 

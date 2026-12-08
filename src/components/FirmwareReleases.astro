@@ -60,7 +60,7 @@ canimal --help</code></pre>
         )}
         {o.platform.startsWith('macos') && (
           <>
-            <p>The macOS files need macOS 15 or later. They are not signed by Apple yet, so Gatekeeper blocks the first run. Check the download, remove the quarantine flag, install it and run it:</p>
+            <p>The macOS files are not signed by Apple yet, so Gatekeeper blocks the first run. Check the download, remove the quarantine flag, install it and run it:</p>
             <pre tabindex="0"><code>shasum -a 256 {fileName(o.file)}
 xattr -d com.apple.quarantine {fileName(o.file)}
 sudo mkdir -p /usr/local/bin
@@ -76,7 +76,7 @@ New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\canimal" | Out-Null
 Move-Item {fileName(o.file)} "$env:LOCALAPPDATA\canimal\canimal.exe"
 [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$env:LOCALAPPDATA\canimal", 'User')</code></pre>
             <p>Open a new PowerShell window, then run <code>canimal --help</code>.</p>
-            <p>Windows needs the WinUSB driver on the CAN-USB before the tool can open it.</p>
+            <p>Firmware 1.0.0 and later needs no driver on Windows. Firmware 0.1.4 and older needs the WinUSB driver, installed with Zadig, or a firmware update first. <code>canimal.exe</code> includes <code>dfu-util</code> for <code>canimal update</code>.</p>
           </>
         )}
       </>
