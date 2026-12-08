@@ -96,7 +96,7 @@ canimal capture --channel truck:1 --channel bench:0 --duration 60
 
 ## Sending
 
-`canimal send` and `canimal replay` check the frames before anything goes out. They refuse the whole send when the channel is down or listen-only, when a frame breaks the rules, or when the frame rate is above `--max-rate` (default 10 frames per second). `--allow-send` limits what may go out, for example `can1:0x100-0x1FF`, `can1:0x123`, `can1` or `0x100-0x1FF`. Repeat it for several. A bare `--allow-send` allows anything. The MCP server always applies it. Every frame sent is added to the send log, `~/.local/state/canimal/send.log` (or under `$XDG_STATE_HOME`), as one JSON line with the time, unit, channel, ID, data and caller.
+`canimal send` and `canimal replay` check the frames before anything goes out. They refuse the whole send when the channel is down or listen-only, when a frame breaks the rules, or when the frame rate is above `--max-rate` (default 10 frames per second). `--allow-send` limits what may go out, for example `can1:0x100-0x1FF`, `can1:0x123`, `can1` or `0x100-0x1FF`. Repeat it for several. A bare `--allow-send` allows anything. The MCP server applies the same checks. Every frame sent is added to the send log, `~/.local/state/canimal/send.log` (or under `$XDG_STATE_HOME`), as one JSON line with the time, unit, channel, ID, data and caller.
 
 Sending needs the channel in normal mode. The setup above left channel 1 listen-only, so switch it first:
 
@@ -129,18 +129,18 @@ Requests go out on ID 0x7DF, with flow control on 0x7E0 to 0x7E7 for long answer
 
 The tools take the same unit and channel as the command line and return the same data as `--json`. `capture` writes every frame to a file in `~/.local/share/canimal/captures` and returns the file's path, the counts and a per-ID summary of up to 50 IDs, not the frames. It needs the channel up in listen-only mode unless `normal` is set (then the adapter acknowledges frames), and runs for at most 60 seconds (default 10).
 
-The server sends no frames unless you start it with `--allow-send`, which takes the same values as `canimal send`. Without it, the `setup` tool can still change bit rate, termination and listen-only (on Linux only if the rights are there), and `capture` with `normal` set acknowledges frames on the bus. `--max-rate` sets the frame rate cap (default 10). Frames sent through the server go to the same send log.
+The server can send frames. `--allow-send` limits what it may send, with the same values as `canimal send`. `--read-only` makes it refuse `send`, `obd` and `replay`. Even then, the `setup` tool can change bit rate, termination and listen-only (on Linux only if the rights are there), and `capture` with `normal` set acknowledges frames on the bus. `--max-rate` sets the frame rate cap (default 10). Frames sent through the server go to the same send log.
 
 On Linux, the `setup` tool never asks for a password. Without the rights, it returns the `sudo ip link` commands for you to run.
 
-Claude Code: add one of these two servers, the first without sending, the second with sending allowed for IDs 0x100 to 0x1FF on channel 1:
+Claude Code: add one of these two servers, the first read-only, the second with sending allowed for IDs 0x100 to 0x1FF on channel 1:
 
 ```sh
-claude mcp add canimal -- canimal mcp
+claude mcp add canimal -- canimal mcp --read-only
 claude mcp add canimal-send -- canimal mcp --allow-send can1:0x100-0x1FF --max-rate 10
 ```
 
-Claude Desktop: add this under `mcpServers` in `claude_desktop_config.json`, then restart Claude Desktop. Leave out `--allow-send` and its value for a server that sends no frames. Claude Desktop does not use your shell's `PATH`, so give the full path to the file. On Windows, give the full path to `canimal.exe`.
+Claude Desktop: add this under `mcpServers` in `claude_desktop_config.json`, then restart Claude Desktop. For a server that sends no frames, put `"--read-only"` in place of `"--allow-send"` and its value. Claude Desktop does not use your shell's `PATH`, so give the full path to the file. On Windows, give the full path to `canimal.exe`.
 
 ```json
 "canimal": { "command": "/usr/local/bin/canimal", "args": ["mcp", "--allow-send", "can1:0x100-0x1FF"] }
