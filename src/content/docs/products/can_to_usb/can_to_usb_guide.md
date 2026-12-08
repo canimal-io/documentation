@@ -29,6 +29,22 @@ Each connector is a 9-pin D-Sub wired to CiA 106:
 | 3 | CAN_GND |
 | 7 | CAN_H |
 
+## Channel LEDs
+
+From firmware 1.0.0, each channel has three LEDs: TX, RX and TERM.
+
+| State | TX | RX | TERM |
+| --- | --- | --- | --- |
+| Channel not open | Off | Off | Shows termination |
+| Channel open, no traffic | On | Off | Shows termination |
+| A frame is sent | Off for 50 ms | | |
+| A frame goes to the computer | | On for 50 ms | |
+| Error passive | On | Blinks at 2 Hz | |
+| Bus-off | Off | On | |
+| Identify (`canimal identify`) | Alternates with RX every 100 ms | Alternates with TX every 100 ms | Blinks every 250 ms |
+
+TERM shows whether the 120 Ω terminator is enabled. On a busy bus the TX and RX pulses start at most every 100 ms, so the LEDs flicker instead of staying solid. In error passive, TX pulses still show. Identify stops by itself after 60 seconds, or when the tool stops it. TERM then goes back to showing termination.
+
 ## Linux
 
 ### Check the adapter is detected

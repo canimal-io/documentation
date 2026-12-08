@@ -86,7 +86,7 @@ Every command takes `--help`. Most take `--json`.
 | `expect` | Wait for a frame, data bytes or a DBC signal value on one channel. Exits 0 when seen and 1 on timeout. |
 | `isotp` | Send one ISO-TP request and print the reply. `--scan` lists the ECUs that answer. |
 | `obd` | Read live data, trouble codes and the VIN over OBD-II. |
-| `update` | Install a firmware image (`.signed.bin`) with `dfu-util`. Linux and macOS only; on Linux it needs `sudo`. |
+| `update` | Install a firmware image (`.signed.bin`) with `dfu-util`. On Linux it needs `sudo`. |
 | `mcp` | Run the MCP server. |
 | `install-permissions` | Linux only: one-time `sudo` step so `ip link set` on CAN links needs no password. |
 
@@ -97,6 +97,12 @@ canimal capture --channel truck:1 --channel bench:0 --duration 60
 ```
 
 `canimal capture --channel 1 --wireshark` starts Wireshark and shows the frames live. It looks for Wireshark on the `PATH` and in its normal install folder on macOS and Windows, so a standard install works without changes. If you stop `canimal` with Ctrl-C, Wireshark stays open with what was captured.
+
+## Finding the bit rate
+
+From tool and firmware version 1.0.0, `canimal setup --channel 1 --bitrate auto` finds the bit rate by listening. It tries 1M, 800k, 500k, 250k, 125k, 100k, 50k, 20k and 10k bit/s, up to 1 second each, in listen-only mode, and sets the first rate that receives a valid frame. The channel keeps its listen-only setting. In listen-only mode the unit sends nothing, so the search does not disturb the bus. The CAN FD data rate is not searched. The MCP `setup` tool takes `bitrate: "auto"`. On Linux it needs the same rights as `setup`.
+
+If no rate receives a frame, the old rate is put back and the command exits with 1 and a hint. A listen-only unit does not acknowledge frames, so it can't find a bus where the only other node is a single sender: that node gets no acknowledgement and its frames never complete. A bus with two or more other nodes works.
 
 ## Sending
 
@@ -206,4 +212,4 @@ These need firmware 0.1.4 or later:
 
 On Linux, `stats` needs USB access, so run it with `sudo`. `identify` needs root too, unless `sudo canimal install-permissions` has been run and you have logged out and in again.
 
-`canimal update` is for Linux and macOS. Install `dfu-util` first, and on Linux run it with `sudo`. Windows users should contact support for firmware updates. The [firmware page](/products/can_to_usb/firmware/) has the download and the manual steps.
+From tool version 1.0.0, `canimal update` works on Linux, macOS and Windows. On Windows, `canimal.exe` includes `dfu-util`. On Linux and macOS, install `dfu-util` first, and on Linux run it with `sudo`. If an update is interrupted and the unit stays in update mode, run `canimal update` again. Units on firmware 0.1.4 or older need a one-time update from Linux or macOS, or the WinUSB driver (Zadig), before Windows can update them. The [firmware page](/products/can_to_usb/firmware/) has the download and the manual steps.

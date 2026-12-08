@@ -9,7 +9,7 @@ import FirmwareReleases from '../../../../components/FirmwareReleases.astro';
 
 <FirmwareReleases />
 
-Windows users: contact support for firmware updates. These steps cover Linux and macOS.
+Firmware and `canimal` tool 1.0.0 and later: `canimal update <image>.signed.bin` installs the firmware on Linux, macOS and Windows. On Windows, `canimal.exe` includes `dfu-util`, so there is nothing more to install and no driver step. On Linux it needs `sudo`; on Linux and macOS, install `dfu-util` first. Units on 0.1.4 or older need a one-time update from Linux or macOS, or the WinUSB driver installed with Zadig, before Windows can update them. The steps below use `dfu-util` directly and cover Linux and macOS.
 
 ## Update guide
 
@@ -70,7 +70,7 @@ To go back to 0.1.2 or older, from 0.1.3 or newer, flash the older firmware twic
 
 ### If something goes wrong
 
-If the download is interrupted, the board stays in update mode and keeps its current firmware. To finish the update, run the same `dfu-util` command again. To go back to the firmware it had, unplug the board and plug it back in. If the board no longer shows up after you unplug it and plug it back in, contact support.
+If the download is interrupted, the board stays in update mode and keeps its current firmware. To finish the update, run the same `dfu-util` command again. With `canimal` 1.0.0 or later, run the same `canimal update` command again, on any platform. It also works on a unit left in update mode. To go back to the firmware it had, unplug the board and plug it back in. If the board no longer shows up after you unplug it and plug it back in, contact support.
 
 ## Custom firmware
 
