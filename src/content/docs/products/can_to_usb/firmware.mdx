@@ -9,7 +9,7 @@ import FirmwareReleases from '../../../../components/FirmwareReleases.astro';
 
 <FirmwareReleases />
 
-Firmware and `canimal` tool 1.0.0 and later: `canimal update <image>.signed.bin` installs the firmware on Linux, macOS and Windows. On Windows, `canimal.exe` includes `dfu-util`, so there is nothing more to install and no driver step. On Linux it needs `sudo`; on Linux and macOS, install `dfu-util` first. Units on 0.1.4 or older need a one-time update from Linux or macOS, or the WinUSB driver (see the [user guide](/products/can_to_usb/can_to_usb_guide/#windows)), before Windows can update them. The steps below use `dfu-util` directly and cover Linux and macOS.
+Firmware and `canimal` tool 1.0.0 and later: `canimal update <image>.signed.bin` installs the firmware on Linux, macOS and Windows. On Windows, `canimal.exe` includes `dfu-util`, so there is nothing more to install and no driver step. On Linux it needs `sudo`; on Linux and macOS, install `dfu-util` first. Units on 0.1.4 or older need a one-time update from Linux or macOS, or the WinUSB driver for both the CAN-USB and the update-mode device (1d50:0005) (see the [user guide](/products/can_to_usb/can_to_usb_guide/#windows)), before Windows can update them. The steps below use `dfu-util` directly and cover Linux and macOS.
 
 ## Update guide
 

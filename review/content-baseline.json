@@ -37,7 +37,7 @@
     },
     "products/can_to_usb/can_to_usb_guide.md": {
       "sourceCommit": "626d753c7547944fee3af5c5696f358169bb87b4",
-      "bodySha256": "9a56cd603c21568e2dc45a1c035a9a552b7753b41cc99870f87d338305b5873d",
+      "bodySha256": "81bc668a2246392eacb83b200ea3addf0c7c75fface28d91d4f3dee0e23bfdad",
       "legacyHeadingIds": [
         "introduction",
         "linux"
@@ -46,7 +46,7 @@
     },
     "products/can_to_usb/firmware.mdx": {
       "sourceCommit": "new in ENG-24",
-      "bodySha256": "edeb7dc75429b4802e7b82511feb731777fe1f85bfbf39bd316697b34c07f963",
+      "bodySha256": "3dc2c488d7b9f3899f6af86ad48c0ce9fde47e1675e65eb929f250d118b6730c",
       "legacyHeadingIds": [
         "downloads",
         "update-guide",

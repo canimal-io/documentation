@@ -344,7 +344,7 @@ Several `canimal` commands can use one unit at the same time, so you can capture
 canimal update canimal-can-usb-<version>.signed.bin
 ```
 
-If the update is interrupted, run the same command again. A unit on firmware 0.1.4 or older needs one update from Linux or macOS first, or the WinUSB driver installed with Zadig.
+If the update is interrupted, run the same command again. A unit on firmware 0.1.4 or older needs one update from Linux or macOS first, or the WinUSB driver installed with Zadig, including for the update-mode device (1d50:0005) that appears during the update. See [Install](#install-1) above.
 
 ## CAN FD (CAN 0 only, firmware 0.1.3 and later)
 
