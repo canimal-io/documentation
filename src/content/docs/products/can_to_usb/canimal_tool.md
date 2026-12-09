@@ -65,6 +65,8 @@ On Linux, `setup` runs `ip link`, which needs root. Run it with `sudo`, or run `
 
 Every command takes `--help`. Most take `--json`.
 
+To use captures and live frames in Wireshark, cantools, PlotJuggler, SavvyCAN, python-can and others, see [canimal with other tools](/products/can_to_usb/canimal_with_other_tools/).
+
 ## Commands
 
 | Command | What it does |
@@ -159,6 +161,24 @@ canimal expect --channel 1 --dbc vehicle.dbc --signal Speed '>' 10
 ```
 
 `--absent` succeeds when no matching frame arrives in time. `--send 123#11223344` sends a frame first and reports the time to the reply; that needs the channel in normal mode and is checked like `send`.
+
+### Period of a periodic send
+
+`--period` sets the time between frames. This sends ID 0x123 every 10 ms, 3000 times:
+
+```sh
+canimal send --channel 0 --id 0x123 --data 11223344 --period 10 --count 3000 --max-rate 200
+```
+
+The host sets the timing, so the interval varies. We measured the error of each interval against 10 ms over 30 s, channel 0 to channel 1 on one CAN-USB:
+
+| Host | Mean | Median | 99th percentile | Worst |
+| --- | --- | --- | --- | --- |
+| macOS (device timestamps) | 0.83 ms | 0.56 ms | 3.40 ms | 29.14 ms |
+| Linux (candump host time) | 0.013 ms | 0.008 ms | 0.075 ms | 0.399 ms |
+| Windows 11 on ARM, in a virtual machine (device timestamps) | 0.95 ms | 0.79 ms | 3.15 ms | 11.24 ms |
+
+The mean period was 10.0245 ms on macOS, 10.0068 ms in the Windows virtual machine and 10.0000 ms on Linux. A native Windows PC was not measured. Do not rely on the period being exact. A test that needs a tight period needs a sender that keeps its own time.
 
 ## MCP server
 
