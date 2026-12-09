@@ -39,12 +39,7 @@ canimal capture --channel 1 --normal --format pcapng --out - | tshark -i - -l
 
 ### Decode As
 
-A frame shows as plain CAN until you tell Wireshark what is inside. In Wireshark:
-
-1. Select a frame. Choose Analyze, Decode As.
-2. Click the plus button. Set the field to "CAN next level dissector" and the current value to "ISO 15765" (ISO-TP) or "J1939".
-3. For UDS, add a second row. Set the field to "ISO15765 next level dissector" and the current value to "UDS".
-4. Click Save to keep the setting, then OK.
+A frame shows as plain CAN until you tell Wireshark what is inside. In Wireshark this is Analyze, Decode As: decode CAN as ISO 15765 (ISO-TP) or J1939, and ISO-TP as UDS.
 
 The setting applies to every CAN frame, not to one ID. Wireshark has no Decode As for a single CAN ID. Use a display filter such as `can.id == 0x7e0` to look at the frames you want.
 
@@ -88,11 +83,7 @@ Each datagram is one JSON object, with the time `t` in seconds and one nested ob
 {"t": 1796789433.485610, "Engine": {"Rpm": 1040.0, "CoolantTemp": -40}}
 ```
 
-In PlotJuggler, choose "UDP Server" under Streaming and click Start. Set the port to 9870 and the message protocol to JSON. If PlotJuggler asks for a timestamp field, choose `t`. The signals appear as `Engine/Rpm` and `Engine/CoolantTemp`.
-
-This is the format of PlotJuggler's own UDP example client: one JSON object per datagram, nested objects, a time field. The output was checked against that client and with a UDP listener, not in PlotJuggler itself.
-
-`decode --live` works on Linux only. On macOS and Windows, decode a capture file or use the cantools route.
+This is the format PlotJuggler's UDP Server streaming plugin reads, with the message protocol set to JSON and `t` as the timestamp. We checked the output against PlotJuggler's own UDP example client, not in PlotJuggler itself.
 
 ## SavvyCAN
 
@@ -104,11 +95,7 @@ SavvyCAN takes the bus number from the first number in the interface name of a c
 sed 's/usb:[0-9A-Fa-f]*:\([0-9]\) /can\1 /' can1.log > can1-savvy.log
 ```
 
-In SavvyCAN:
-
-1. File, Load Log File. Pick `can1-savvy.log`.
-2. File, DBC File Manager. Click Load and pick the DBC file.
-3. RE Tools, New Graphing Window. Add a graph, then under "Graph a DBC Signal" pick the node, message and signal, and click "Add this graph".
+Then load `can1-savvy.log` and the DBC file in SavvyCAN and graph the signals. We checked the file format against SavvyCAN's source, not in its window.
 
 ## python-can on macOS
 
