@@ -37,7 +37,7 @@
     },
     "products/can_to_usb/can_to_usb_guide.md": {
       "sourceCommit": "626d753c7547944fee3af5c5696f358169bb87b4",
-      "bodySha256": "f860d07b1e1edbfc23fa71c1d5f69562eb494ddb32b7ddb6e3bfce67973be7cf",
+      "bodySha256": "f2a2ecc5a5511ee2a1178ea17455234c4cfe1237fd805d4bd30b0356d864d0e3",
       "legacyHeadingIds": [
         "introduction",
         "linux"

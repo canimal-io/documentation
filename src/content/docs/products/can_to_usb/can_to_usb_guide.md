@@ -180,7 +180,7 @@ On macOS the `canimal` tool talks to the CAN-USB over USB. Each channel is named
 
 ### Install
 
-The file has everything it needs, except that `canimal update` needs `dfu-util` (`brew install dfu-util`). Download `canimal-macos-arm64` (Apple silicon) or `canimal-macos-x86_64` (Intel) from the [firmware page](/products/can_to_usb/firmware/). The file is not signed by Apple, so macOS blocks the first run. Remove the block and install the file on your `PATH`:
+The Apple silicon file needs macOS 11 or later and the Intel file needs macOS 10.12 or later. The file has everything it needs, except that `canimal update` needs `dfu-util` (`brew install dfu-util`). Download `canimal-macos-arm64` (Apple silicon) or `canimal-macos-x86_64` (Intel) from the [firmware page](/products/can_to_usb/firmware/). The file is not signed by Apple, so macOS blocks the first run. Remove the block and install the file on your `PATH`:
 
 ```sh
 xattr -d com.apple.quarantine canimal-macos-arm64
@@ -256,7 +256,7 @@ Several `canimal` commands can use one unit at the same time, so you can capture
 
 On Windows the `canimal` tool talks to the CAN-USB over USB. Each channel is named `usb:<serial>:<channel>`, and channel 0, 1 and 2 match the CAN 0, CAN 1 and CAN 2 labels. Use `canimal` for everything below, in PowerShell or Command Prompt.
 
-<!-- TODO before publishing: add "Tested on Windows <version>, canimal <version>, firmware <version>" after every command below has run on hardware. -->
+Tested on Windows 11 (Arm, in a virtual machine), canimal 0.1.4, firmware 0.1.4.
 
 ### Install
 
