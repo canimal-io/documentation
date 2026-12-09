@@ -11,13 +11,13 @@ This guide covers Linux, macOS and Windows, with classic CAN. macOS and Windows 
 
 ## Connectors and channels
 
-The three D-Sub connectors are labelled CAN 0, CAN 1 and CAN 2 on the board. Each label matches its Linux interface.
+The three D-Sub connectors are labelled CAN 0, CAN 1 and CAN 2 on the board. Each label matches its Linux interface, its `canimal` channel number, and the TERM LED beside it. This was checked on a CAN-USB by sending frames through each connector and switching termination on one channel at a time.
 
-| Connector | Linux interface | python-can channel |
-| --- | --- | --- |
-| CAN 0 | `can0` | `"can0"` |
-| CAN 1 | `can1` | `"can1"` |
-| CAN 2 | `can2` | `"can2"` |
+| Connector | Linux interface | `canimal` channel | python-can channel | TERM LED |
+| --- | --- | --- | --- | --- |
+| CAN 0 | `can0` | 0 | `"can0"` | at CAN 0 |
+| CAN 1 | `can1` | 1 | `"can1"` | at CAN 1 |
+| CAN 2 | `can2` | 2 | `"can2"` | at CAN 2 |
 
 The interface names assume the CAN-USB is the only CAN adapter on the computer. With other adapters attached, Linux numbers interfaces in the order the devices appear; see which adapter each interface belongs to with `ls -l /sys/class/net/can*/device`.
 
