@@ -44,7 +44,7 @@ jobs:
             public/assets/pdf/canimal-can-usb-datasheet.pdf
             playwright-report/
             test-results/
-          retention-days: 14
+          retention-days: 1
   deploy:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy == true
     needs: check
