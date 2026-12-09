@@ -3,7 +3,7 @@
 Canimal documentation content and assets remain proprietary. These dependency licenses do not relicense that content.
 
 ========================================================================
-astro 7.4.13 / LICENSE
+astro 7.4.14 / LICENSE
 ========================================================================
 MIT License
 
@@ -67,7 +67,7 @@ SOFTWARE.
 
 
 ========================================================================
-@astrojs/starlight 0.43.1 / LICENSE
+@astrojs/starlight 0.43.2 / LICENSE
 ========================================================================
 MIT License
 
