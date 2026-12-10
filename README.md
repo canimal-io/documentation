@@ -52,4 +52,4 @@ The full check fails until the legacy redirects and product canonical metadata
 are released. `--canonical-only` explicitly skips those checks; it is not full
 acceptance. Live checks are intentionally separate from deterministic PR tests
 so either repository can merge/release first without making CI depend on an
-unreleased companion. See [release order and rollback](review/CSI-19.md).
+unreleased companion. See [release order and rollback](review/release-order-and-rollback.md).
