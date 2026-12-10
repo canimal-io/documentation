@@ -1,6 +1,5 @@
-# CSI-19: datasheet-to-product journey
+# Datasheet-to-product journey
 
-For Callie / founder review. [Issue](https://linear.app/canimalsys/issue/CSI-19/cu-15-repair-the-datasheet-to-product-link).
 No merge, deployment, manual workflow dispatch, domain/settings change or external message performed.
 
 ## Verified baseline (2026-10-05 UTC)
@@ -93,6 +92,5 @@ compatibility is live recreates the original defect: retain the corrected href
 known defect and is not a successful journey repair. Re-run the read-only checks
 after any rollback and record the expected legacy failure if redirect removed.
 
-Ruleset: 7354aaaaa548098a760f517fb34a7241c84e8764; layers: AGENTS.md, README.md, index.md, org/communication.md, org/engineering.md, projects/can-usb.md, repos/documentation.md, repos/canimal-website.md; current repository instructions/config/workflows inspected
 Checks: clean pinned preflight, source/live revalidation, docs build/static/reproducibility/audit, 12 browser tests, local full cross-site journey, website builds/6 Node tests, scoped diff/lock integrity PASS; website contrast findings retained as limitation; not run: full live post-release journey (not deployed), human screen-reader/full accessibility audit, hardware/product qualification (outside routing scope)
 AI-assisted: Canimal Engineering (OpenClaw / Codex)
