@@ -54,7 +54,7 @@ assert.ok(guide.includes('termination 120') && guide.includes('termination 0'));
 assert.ok(guide.includes('The fitted resistance was not measured'));
 assert.ok(existsSync('dist/404.html'));
 assert.ok(existsSync('dist/pagefind/pagefind.js'));
-console.log(`PASS: preserved prose/assets, 4 routes, CNAME/canonicals, landmarks, ${checked} internal links/assets/anchors, CSI-18, 404, local search`);
+console.log(`PASS: preserved prose/assets, 4 routes, CNAME/canonicals, landmarks, ${checked} internal links/assets/anchors, 404, local search`);
 
 // Parse the workflow so accidental trigger/permission widening fails a normal PR check.
 const { load: yaml } = await import('js-yaml');
