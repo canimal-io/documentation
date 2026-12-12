@@ -37,16 +37,16 @@
     },
     "products/can_to_usb/can_to_usb_guide.md": {
       "sourceCommit": "626d753c7547944fee3af5c5696f358169bb87b4",
-      "bodySha256": "81bc668a2246392eacb83b200ea3addf0c7c75fface28d91d4f3dee0e23bfdad",
+      "bodySha256": "8f0be1350219c32eefd50342a8c51aff8d173e98b29c46b56f0dcfa8127dfe45",
       "legacyHeadingIds": [
         "introduction",
         "linux"
       ],
-      "reviewedChange": "Guide rewritten for Linux and classic CAN: adapter detection, connector-to-interface mapping and CiA 106 pinout, bit rates, the existing termination procedure (commands unchanged, now run on a CAN-USB), sending and receiving, a two-channel self-test, python-can over SocketCAN, and a link to the firmware page. The incorrect macOS steps and the Jupyter section were removed; macOS and Windows will be added when supported. Added a CAN FD section (CAN 0 only, firmware 0.1.3 and later) tested on a CAN-USB with a PCAN-USB FD; connector references use the printed labels CAN 0, CAN 1 and CAN 2. Anchors for removed or renumbered sections were dropped deliberately: canimal-can-usb-user-guide, 1-setting-up-can-interfaces, macos, 2-setting-bit-rates-for-can-interfaces, linuxmacos, 3-setting-termination-for-individual-interfaces, 4-sending-can-data-over-the-interfaces, linuxmacos-1, 5-receiving-data-over-the-interfaces, linuxmacos-2, 6-using-python-jupyter-notebook-to-read-and-log-data, install-dependencies, start-jupyter-notebook, example-python-code-for-logging-data. Added macOS and Windows sections that use the canimal tool: install, listing the adapter, bit rate and termination, send and capture. Added the channel LEDs (firmware 1.0.0) and firmware updates on Windows with canimal update."
+      "reviewedChange": "send waits for an acknowledgement and exits 1 when none comes (macOS and Windows sections)."
     },
     "products/can_to_usb/firmware.mdx": {
       "sourceCommit": "new",
-      "bodySha256": "3dc2c488d7b9f3899f6af86ad48c0ce9fde47e1675e65eb929f250d118b6730c",
+      "bodySha256": "6bd59ea248aec9a0b6b176d0b34312fbf6745064009f91bea498be8a6022414e",
       "legacyHeadingIds": [
         "downloads",
         "update-guide",
@@ -56,7 +56,8 @@
         "4-confirm-the-new-version",
         "if-something-goes-wrong",
         "custom-firmware"
-      ]
+      ],
+      "reviewedChange": "Linux manual dfu-util step needs sudo."
     }
   },
   "assets": {

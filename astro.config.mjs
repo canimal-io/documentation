@@ -31,6 +31,7 @@ export default defineConfig({
         { label: 'User guide', link: '/products/can_to_usb/can_to_usb_guide/' },
         { label: 'Firmware', link: '/products/can_to_usb/firmware/' },
         { label: 'canimal tool', link: '/products/can_to_usb/canimal_tool/' },
+        { label: 'canimal with other tools', link: '/products/can_to_usb/canimal_with_other_tools/' },
       ] },
     ],
     customCss: ['./src/styles/custom.css'],
