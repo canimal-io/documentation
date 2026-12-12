@@ -7,7 +7,7 @@ slug: "products/can_to_usb/canimal_tool"
 
 `canimal` is one file. It needs no install and no Python. It finds the CAN-USB, shows its status, sets bit rate and termination, captures and decodes frames, sends frames, and updates the firmware. It also includes an MCP server, so an AI assistant can use the adapter.
 
-It runs on Linux (x86-64), macOS (Apple silicon and Intel) and Windows (x64).
+It runs on Linux (x86-64 and arm64), macOS (Apple silicon and Intel) and Windows (x64). The Linux files are static, so they run on any distribution.
 
 ## Download
 
@@ -16,6 +16,7 @@ Download the file for your system from the ["canimal command-line tool" section]
 | System | File |
 | --- | --- |
 | Linux x86-64 | `canimal-linux-x86_64` |
+| Linux arm64 (Raspberry Pi, Jetson) | `canimal-linux-arm64` |
 | macOS, Apple silicon | `canimal-macos-arm64` |
 | macOS, Intel | `canimal-macos-x86_64` |
 | Windows x64 | `canimal-windows-x86_64.exe` |
@@ -72,16 +73,18 @@ Every command takes `--help`. Most take `--json`.
 | `status` | Show each channel's state, bit rate, termination and error counters. |
 | `setup` | Set bit rate, data rate (`--data-bitrate`, CAN FD, channel 0 only), termination (0 or 120), listen-only, and bring a channel up or down. |
 | `name` | Give a unit a name to use instead of its serial number. |
-| `identify` | Blink a unit's LED so you can tell which one it is. |
-| `capture` | Capture frames from one or more channels to a candump, ASC or BLF file. |
+| `identify` | Blink one channel's LED so you can tell which unit it is. `--off` stops a blink started from another terminal (macOS and Windows). |
+| `capture` | Capture frames from one or more channels to a candump, ASC, BLF or pcapng file (`--format`). `--wireshark` shows the capture live in Wireshark. `--out -` writes to standard output. |
 | `summarize` | Per-ID summary of a capture. |
-| `decode` | Decode a capture, or live frames, with a DBC file. |
+| `decode` | Decode a capture, or live frames (`--live`), with a DBC file. `--format jsonl` or `csv` prints one line per frame or one row per value as frames arrive. `--udp HOST:PORT` sends each JSON line to that address, for PlotJuggler. |
 | `diff` | Compare a baseline capture with an action capture: which IDs, bytes and bits differ. |
-| `j1939 decode`, `j1939 nodes` | Decode J1939 PGNs and SPNs, and list the claimed addresses and NAMEs. |
+| `j1939 decode`, `j1939 nodes` | Decode J1939 PGNs and SPNs, with the active faults (DM1) of each source, and list the claimed addresses and NAMEs. |
 | `health` | Watch error frames (warning, passive, bus-off, restart) with times and likely causes. Exits with 1 on a problem. |
 | `stats` | Show the device's TX queue depths, dropped RX frames and USB latency. `--clear` zeroes them and `--watch` repeats every second. |
-| `send` | Send CAN frames on one channel. |
-| `replay` | Send the frames of a capture file on one channel. |
+| `send` | Send CAN frames on one channel, by ID and data, or a DBC message by name (`--dbc`, `--message`, `--set`). |
+| `replay` | Send the frames of a capture file on one channel, or part of it (`--from`, `--to`, `--id`). |
+| `expect` | Wait for a frame, data bytes or a DBC signal value on one channel. Exits 0 when seen and 1 on timeout. |
+| `isotp` | Send one ISO-TP request and print the reply. `--scan` lists the ECUs that answer. |
 | `obd` | Read live data, trouble codes and the VIN over OBD-II. |
 | `update` | Install a firmware image (`.signed.bin`) with `dfu-util`. Linux and macOS only; on Linux it needs `sudo`. |
 | `mcp` | Run the MCP server. |
@@ -93,9 +96,11 @@ To capture several units into one file, give each channel as `UNIT:N`:
 canimal capture --channel truck:1 --channel bench:0 --duration 60
 ```
 
+`canimal capture --channel 1 --wireshark` starts Wireshark and shows the frames live. It looks for Wireshark on the `PATH` and in its normal install folder on macOS and Windows, so a standard install works without changes. If you stop `canimal` with Ctrl-C, Wireshark stays open with what was captured.
+
 ## Sending
 
-`canimal send` and `canimal replay` check the frames before anything goes out. They refuse the whole send when the channel is down or listen-only, when a frame breaks the rules, or when the frame rate is above `--max-rate` (default 10 frames per second). `--allow-send` limits what may go out, for example `can1:0x100-0x1FF`, `can1:0x123`, `can1` or `0x100-0x1FF`. Repeat it for several. A bare `--allow-send` allows anything. The MCP server always applies it. Every frame sent is added to the send log, `~/.local/state/canimal/send.log` (or under `$XDG_STATE_HOME`), as one JSON line with the time, unit, channel, ID, data and caller.
+`canimal send` and `canimal replay` check the frames before anything goes out. They refuse the whole send when the channel is down or listen-only, when a frame breaks the rules, or when the frame rate is above `--max-rate` (default 10000 frames per second). `--allow-send` limits what may go out, for example `can1:0x100-0x1FF`, `can1:0x123`, `can1` or `0x100-0x1FF`. Repeat it for several. A bare `--allow-send` allows anything. The MCP server applies the same checks. Every frame sent is added to the send log, `~/.local/state/canimal/send.log` (or under `$XDG_STATE_HOME`), as one JSON line with the time, unit, channel, ID, data and caller.
 
 Sending needs the channel in normal mode. The setup above left channel 1 listen-only, so switch it first:
 
@@ -106,13 +111,23 @@ canimal send --channel 1 --id 0x123 --data 11223344
 
 Use `--count` and `--period` (default 100 ms) to send several. CAN FD frames (`--fd`) go out on channel 0 only.
 
+To send a message from a DBC file, give its name and the signal values. The ID, length and FD come from the DBC, and a value outside the DBC's range is refused. A signal you leave out is sent as raw 0 (for a signal with an offset, that is the offset). A value can be a number or a named value:
+
+```sh
+canimal send --channel 1 --dbc vehicle.dbc --message Engine --set Rpm=3000 --set Mode=Run
+```
+
 Replay a candump, ASC or BLF file on channel 1, at the recorded timing divided by `--speed`:
 
 ```sh
 canimal replay capture.log --channel 1 --speed 1.0 --loop 1
 ```
 
-`replay` checks the whole file before it sends the first frame. A busy capture needs a higher `--max-rate` or a lower `--speed`. Remote and error frames are left out.
+`replay` checks the whole file before it sends the first frame. A busy capture needs a higher `--max-rate` or a lower `--speed`. Remote and error frames are left out. To send only part of the file, use `--from` and `--to` (seconds from the file's first frame; `--from` is included, `--to` is not) and `--id` (an ID or a range, repeatable):
+
+```sh
+canimal replay capture.log --channel 1 --from 5 --to 10 --id 0x100-0x1FF
+```
 
 `obd` has three actions: `pids` (live data), `dtc` (stored trouble codes) and `vin`.
 
@@ -122,24 +137,43 @@ canimal obd pids --channel 1 --allow-send can1:0x7DF --allow-send can1:0x7E0-0x7
 
 Requests go out on ID 0x7DF, with flow control on 0x7E0 to 0x7E7 for long answers such as the VIN, so `--allow-send` has to cover those IDs. OBD works with 11-bit CAN only.
 
+`isotp` sends one ISO-TP request and prints the whole reply, for example a UDS read of the VIN from the ECU at 0x7E0, which answers on 0x7E8:
+
+```sh
+canimal isotp --channel 1 --tx 0x7E0 --rx 0x7E8 22F190 --allow-send can1:0x7E0
+```
+
+IDs above 0x7FF are 29-bit. `--pad` fills every frame to 8 bytes with 0xCC, and `--timeout` sets the seconds to wait for each frame of the reply (default 1). `--scan` sends `10 01` to 0x7E0 to 0x7E7 and to 0x18DAxxF1 for every xx, and lists who answers.
+
+`expect` waits on one channel for a frame with a given `--id`, `--data` bytes (`11:..:33`, where `..` is any byte; add `|mask` to compare only some bits) or a DBC signal value:
+
+```sh
+canimal expect --channel 1 --id 0x123 --timeout 2
+canimal expect --channel 1 --dbc vehicle.dbc --signal Speed '>' 10
+```
+
+`--absent` succeeds when no matching frame arrives in time. `--send 123#11223344` sends a frame first and reports the time to the reply; that needs the channel in normal mode and is checked like `send`.
+
 ## MCP server
 
-`canimal mcp` runs an MCP server on standard input and output. An AI assistant that supports MCP can then use the adapter. The tools are `devices`, `name`, `status`, `stats`, `identify`, `health`, `setup`, `send`, `replay`, `obd`, `capture`, `summarize`, `decode`, `j1939_decode`, `diff` and `j1939_nodes`.
+`canimal mcp` runs an MCP server on standard input and output. An AI assistant that supports MCP can then use the adapter. Its 21 tools are `devices`, `name`, `status`, `stats`, `identify`, `health`, `setup`, `send`, `replay`, `obd`, `isotp_request`, `expect`, `capture`, `capture_start`, `stop`, `frames`, `summarize`, `decode`, `j1939_decode`, `diff` and `j1939_nodes`.
 
 The tools take the same unit and channel as the command line and return the same data as `--json`. `capture` writes every frame to a file in `~/.local/share/canimal/captures` and returns the file's path, the counts and a per-ID summary of up to 50 IDs, not the frames. It needs the channel up in listen-only mode unless `normal` is set (then the adapter acknowledges frames), and runs for at most 60 seconds (default 10).
 
-The server sends no frames unless you start it with `--allow-send`, which takes the same values as `canimal send`. Without it, the `setup` tool can still change bit rate, termination and listen-only (on Linux only if the rights are there), and `capture` with `normal` set acknowledges frames on the bus. `--max-rate` sets the frame rate cap (default 10). Frames sent through the server go to the same send log.
+For a longer capture, `capture_start` starts one in the background and returns a job id and the file's path. `frames` reads rows of the file while it is still being written (by default only when an ID's data changes). `stop` ends the job and returns the capture's result. `send` with `background` repeats a frame every `period_ms` until you call `stop` with its job id. `send` can also send a DBC message by name.
+
+The server can send frames. `--allow-send` limits what it may send, with the same values as `canimal send`. `--read-only` makes it refuse `send`, `obd`, `isotp_request` and `replay`. Even then, the `setup` tool can change bit rate, termination and listen-only (on Linux only if the rights are there), and `capture` with `normal` set acknowledges frames on the bus. `--max-rate` sets one frame rate cap (default 10000) for all its sends. Frames sent through the server go to the same send log.
 
 On Linux, the `setup` tool never asks for a password. Without the rights, it returns the `sudo ip link` commands for you to run.
 
-Claude Code: add one of these two servers, the first without sending, the second with sending allowed for IDs 0x100 to 0x1FF on channel 1:
+Claude Code: add one of these two servers, the first read-only, the second with sending allowed for IDs 0x100 to 0x1FF on channel 1:
 
 ```sh
-claude mcp add canimal -- canimal mcp
-claude mcp add canimal-send -- canimal mcp --allow-send can1:0x100-0x1FF --max-rate 10
+claude mcp add canimal -- canimal mcp --read-only
+claude mcp add canimal-send -- canimal mcp --allow-send can1:0x100-0x1FF --max-rate 1000
 ```
 
-Claude Desktop: add this under `mcpServers` in `claude_desktop_config.json`, then restart Claude Desktop. Leave out `--allow-send` and its value for a server that sends no frames. Claude Desktop does not use your shell's `PATH`, so give the full path to the file. On Windows, give the full path to `canimal.exe`.
+Claude Desktop: add this under `mcpServers` in `claude_desktop_config.json`, then restart Claude Desktop. For a server that sends no frames, put `"--read-only"` in place of `"--allow-send"` and its value. Claude Desktop does not use your shell's `PATH`, so give the full path to the file. On Windows, give the full path to `canimal.exe`.
 
 ```json
 "canimal": { "command": "/usr/local/bin/canimal", "args": ["mcp", "--allow-send", "can1:0x100-0x1FF"] }
@@ -147,19 +181,20 @@ Claude Desktop: add this under `mcpServers` in `claude_desktop_config.json`, the
 
 ## macOS and Windows
 
-`devices`, `status`, `capture`, `setup` and `send` work as on Linux, with the same serial numbers and channel numbers. Interfaces are named `usb:<serial>:<channel>`. The macOS and Windows files include libusb. The MCP server works too, except that the `decode` and `diff` tools cannot read live frames. `decode --live` and `diff --live` work on Linux only. Decoding and comparing capture files works everywhere.
+Commands work as on Linux, with the same serial numbers and channel numbers. Interfaces are named `usb:<serial>:<channel>`. The tool talks to the CAN-USB over USB and needs nothing else installed. The MCP server works the same.
 
 Differences from Linux:
 
-- Only one program holds the device at a time. Close other programs that use the CAN-USB first.
+- Several `canimal` commands can use one unit at the same time, for example `capture` in one terminal and `send` in another. The first command starts a background `canimal` process that holds the CAN-USB, and every command talks to it. It exits 3 seconds after the last command ends; there is nothing to start or stop. Other programs cannot open the CAN-USB while `canimal` holds it.
 - There is no `ip` command. `setup` talks to the device: termination is set on it at once. Bit rate, data rate and listen-only are saved in `channels.json` (in `~/.config/canimal/`), next to `devices.json`, and applied when a command opens the channel.
+- While a command has a channel open, `setup` cannot change that channel's bit rate, data rate, listen-only mode or up/down state. Termination can still change.
 - A channel counts as up once it has a bit rate. `--down` marks it down.
 - No root rights are needed.
 - `state` reads `STOPPED` while no command has the channel open. Frame counters are not available.
 
-The macOS files need macOS 15 or later and are not signed by Apple. The [firmware page](/products/can_to_usb/firmware/) shows the step for the first run. macOS may ask once to allow the accessory.
+The Apple silicon file needs macOS 11 or later and the Intel file needs macOS 10.12 or later. The macOS files are not signed by Apple. The [firmware page](/products/can_to_usb/firmware/) shows the step for the first run. macOS may ask once to allow the accessory.
 
-On Windows, the CAN-USB needs the WinUSB driver before the tool can open it.
+On Windows, firmware 1.0.0 and later needs no driver install. Firmware 0.1.4 and older needs the WinUSB driver installed with Zadig, for the CAN-USB and for the update-mode device (1d50:0005) that appears during the update. Otherwise update it from Linux or macOS.
 
 ## Firmware versions
 
@@ -167,7 +202,7 @@ These need firmware 0.1.4 or later:
 
 - `identify`. On older firmware the tool says so and suggests `canimal update`.
 - `stats`. On older firmware it reports that no statistics are available.
-- Device-timed captures (shown as `device-timed`). They also need Linux with kernel 6.1 or later. On macOS and Windows, captures are always `host-timed`: the time the host read the frame, which varies with USB and scheduling. So are captures over several units, because the units' clocks are not synchronised.
+- Device-timed captures (shown as `device-timed`). On Linux they also need kernel 6.1 or later. On macOS and Windows, a capture from one unit is device-timed. Otherwise captures are `host-timed`: the time the host read the frame, which varies with USB and scheduling. Captures over several units are always `host-timed`, because the units' clocks are not synchronised.
 
 On Linux, `stats` needs USB access, so run it with `sudo`. `identify` needs root too, unless `sudo canimal install-permissions` has been run and you have logged out and in again.
 
