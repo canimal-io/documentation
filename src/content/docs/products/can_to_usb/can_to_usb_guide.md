@@ -1,13 +1,13 @@
 ---
 title: Canimal CAN-USB User Guide
-description: Set up the Canimal CAN-USB on Linux, set bit rates and termination, send and receive frames, and use python-can.
+description: Set up the Canimal CAN-USB on Linux, macOS and Windows, set bit rates and termination, send and receive frames, and use python-can.
 slug: "products/can_to_usb/can_to_usb_guide"
 ---
 ## Introduction
 
 The CAN-USB connects a computer to up to three CAN buses over USB-C. On Linux it uses the kernel's SocketCAN `gs_usb` driver, so no extra driver is needed: each channel appears as a network interface (`can0`, `can1`, `can2`).
 
-This guide covers Linux and classic CAN. On macOS and Windows, use the [`canimal` tool](/products/can_to_usb/canimal_tool/). For CAN FD, see [CAN FD](#can-fd-can-0-only-firmware-013-and-later).
+This guide covers Linux, macOS and Windows, with classic CAN. macOS and Windows use the [`canimal` tool](/products/can_to_usb/canimal_tool/). For CAN FD, see [CAN FD](#can-fd-can-0-only-firmware-013-and-later).
 
 ## Connectors and channels
 
@@ -173,6 +173,157 @@ with can.Bus(interface="socketcan", channel="can0") as bus:
         except KeyboardInterrupt:
             pass
 ```
+
+## macOS
+
+On macOS the `canimal` tool talks to the CAN-USB over USB. Each channel is named `usb:<serial>:<channel>`, and channel 0, 1 and 2 match the CAN 0, CAN 1 and CAN 2 labels. There is no `ip` or `candump`; use `canimal` for everything below.
+
+### Install
+
+The Apple silicon file needs macOS 11 or later and the Intel file needs macOS 10.12 or later. The file has everything it needs, except that `canimal update` needs `dfu-util` (`brew install dfu-util`). Download `canimal-macos-arm64` (Apple silicon) or `canimal-macos-x86_64` (Intel) from the [firmware page](/products/can_to_usb/firmware/). The file is not signed by Apple, so macOS blocks the first run. Remove the block and install the file on your `PATH`:
+
+```sh
+xattr -d com.apple.quarantine canimal-macos-arm64
+sudo mkdir -p /usr/local/bin
+sudo install -m 755 canimal-macos-arm64 /usr/local/bin/canimal
+canimal --version
+```
+
+Use the name of your own file. If `xattr` answers `No such xattr`, the file was not blocked; carry on.
+
+### Check the adapter is detected
+
+Plug in the CAN-USB. The first time, macOS may ask you to allow the accessory; click "Allow". Then:
+
+```sh
+canimal devices
+```
+
+It lists each unit with its serial number and firmware version, and its three channels with their state and bit rate. For example:
+
+```text
+500100C5103211D7  firmware 0.1.4  bus 2 port 1
+  channel 0  usb:500100C5103211D7:0  STOPPED  - bit/s
+  channel 1  usb:500100C5103211D7:1  STOPPED  - bit/s
+  channel 2  usb:500100C5103211D7:2  STOPPED  500000 bit/s
+```
+
+A channel has no bit rate (`-`) until you set one. The state reads `STOPPED` while no command has the channel open. To tell which unit is which, blink its LED:
+
+```sh
+canimal identify
+```
+
+### Bit rate and termination
+
+Set the bit rate and termination of each channel with `setup`. For 500 kbit/s with the adapter's 120 Ω terminator on, on channel 0:
+
+```sh
+canimal setup --channel 0 --bitrate 500000 --termination 120 --listen-only off --up
+```
+
+Do the same for `--channel 1` and `--channel 2` with the bit rate of each bus. Every node on a bus must use the same bit rate. Enable termination only when the adapter is at an end of the bus that has no other terminator; use `--termination 0` otherwise. [Setting termination](#setting-termination-for-individual-interfaces) explains when.
+
+Termination takes effect at once. The bit rate is saved and applied when a command opens the channel. `setup` prints each setting it applied. Check them:
+
+```sh
+canimal status
+```
+
+`status` shows each channel as `up` once it has a bit rate, with its bit rate, termination and error counts. The frame counters read `-`; they are not available here.
+
+### Send and receive
+
+Send a frame on channel 1:
+
+```sh
+canimal send --channel 1 --id 0x123 --data DEADBEEF
+```
+
+`send` prints `sent 1 frame(s)` once the adapter has the frame. It does not wait for another node to acknowledge it. With no other node acknowledging, the channel's TX error count in `canimal status` goes up, as on Linux.
+
+Capture 10 seconds from channel 2 to a file:
+
+```sh
+canimal capture --channel 2 --duration 10 --normal --out can2.log
+```
+
+The command prints how many frames and error frames it wrote, and the file name. `--normal` lets the adapter acknowledge frames from other nodes while it captures; leave it out to capture without acknowledging.
+
+Several `canimal` commands can use one unit at the same time, so you can capture in one terminal and send in another. The first command starts a background `canimal` process that holds the CAN-USB, and every command talks to it. It exits 3 seconds after the last command ends; there is nothing to start or stop. While a command has a channel open, `setup` cannot change that channel's bit rate, listen-only mode or up/down state; termination can still change. Other programs cannot open the CAN-USB while `canimal` holds it.
+
+## Windows
+
+On Windows the `canimal` tool talks to the CAN-USB over USB. Each channel is named `usb:<serial>:<channel>`, and channel 0, 1 and 2 match the CAN 0, CAN 1 and CAN 2 labels. Use `canimal` for everything below, in PowerShell or Command Prompt.
+
+Tested on Windows 11 (Arm, in a virtual machine), canimal 0.1.4, firmware 0.1.4.
+
+### Install
+
+Firmware 1.0.0 and later binds the WinUSB driver by itself, so no driver install is needed. Download `canimal-windows-x86_64.exe` from the [firmware page](/products/can_to_usb/firmware/), rename it `canimal.exe` and put it in a folder on your `PATH`. Then:
+
+```powershell
+canimal --version
+```
+
+Firmware 0.1.4 and older does not bind WinUSB by itself. Update it to 1.0.0 from Linux or macOS, or install the WinUSB driver with [Zadig](https://zadig.akeo.ie/) twice: for the CAN-USB, and for the update-mode device (1d50:0005) that appears during the update. Without the second step, the update puts the unit in update mode and then cannot find it.
+
+### Check the adapter is detected
+
+Plug in the CAN-USB, then:
+
+```powershell
+canimal devices
+```
+
+It lists each unit with its serial number, its three channels, their state and bit rate. A channel has no bit rate (`-`) until you set one. The state reads `STOPPED` while no command has the channel open. To tell which unit is which, blink its LED:
+
+```powershell
+canimal identify
+```
+
+### Bit rate and termination
+
+Set the bit rate and termination of each channel with `setup`. For 500 kbit/s with the adapter's 120 Ω terminator on, on channel 0:
+
+```powershell
+canimal setup --channel 0 --bitrate 500000 --termination 120 --listen-only off --up
+```
+
+Do the same for `--channel 1` and `--channel 2` with the bit rate of each bus. Every node on a bus must use the same bit rate. Enable termination only when the adapter is at an end of the bus that has no other terminator; use `--termination 0` otherwise. [Setting termination](#setting-termination-for-individual-interfaces) explains when.
+
+Termination takes effect at once. The bit rate is saved and applied when a command opens the channel. `setup` prints each setting it applied. Check them:
+
+```powershell
+canimal status
+```
+
+`status` shows each channel as `up` once it has a bit rate, with its bit rate, termination and error counts. The frame counters read `-`; they are not available here.
+
+### Send and receive
+
+Send a frame on channel 1:
+
+```powershell
+canimal send --channel 1 --id 0x123 --data DEADBEEF
+```
+
+`send` prints `sent 1 frame(s)` once the adapter has the frame. It does not wait for another node to acknowledge it. With no other node acknowledging, the channel's TX error count in `canimal status` goes up, as on Linux.
+
+Capture 10 seconds from channel 2 to a file:
+
+```powershell
+canimal capture --channel 2 --duration 10 --normal --out can2.log
+```
+
+The command prints how many frames and error frames it wrote, and the file name. `--normal` lets the adapter acknowledge frames from other nodes while it captures; leave it out to capture without acknowledging.
+
+Several `canimal` commands can use one unit at the same time, so you can capture in one terminal and send in another. The first command starts a background `canimal` process that holds the CAN-USB, and every command talks to it. It exits 3 seconds after the last command ends; there is nothing to start or stop. While a command has a channel open, `setup` cannot change that channel's bit rate, listen-only mode or up/down state; termination can still change. Other programs cannot open the CAN-USB while `canimal` holds it.
+
+<!-- Placeholder: firmware updates on Windows. Write this section once a canimal release bundles dfu-util into canimal.exe and `canimal update` works on Windows.
+
+### Update the firmware
+-->
 
 ## CAN FD (CAN 0 only, firmware 0.1.3 and later)
 
