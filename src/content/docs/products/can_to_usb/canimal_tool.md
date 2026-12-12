@@ -65,6 +65,8 @@ On Linux, `setup` runs `ip link`, which needs root. Run it with `sudo`, or run `
 
 Every command takes `--help`. Most take `--json`.
 
+To use captures and live frames in Wireshark, cantools, PlotJuggler, SavvyCAN, python-can and others, see [canimal with other tools](/products/can_to_usb/canimal_with_other_tools/).
+
 ## Commands
 
 | Command | What it does |
@@ -160,6 +162,24 @@ canimal expect --channel 1 --dbc vehicle.dbc --signal Speed '>' 10
 
 `--absent` succeeds when no matching frame arrives in time. `--send 123#11223344` sends a frame first and reports the time to the reply; that needs the channel in normal mode and is checked like `send`.
 
+### Period of a periodic send
+
+`--period` sets the time between frames. This sends ID 0x123 every 10 ms, 3000 times:
+
+```sh
+canimal send --channel 0 --id 0x123 --data 11223344 --period 10 --count 3000 --max-rate 200
+```
+
+The host sets the timing, so the interval varies. We measured the error of each interval against 10 ms over 30 s, channel 0 to channel 1 on one CAN-USB:
+
+| Host | Mean | Median | 99th percentile | Worst |
+| --- | --- | --- | --- | --- |
+| macOS (device timestamps) | 0.83 ms | 0.56 ms | 3.40 ms | 29.14 ms |
+| Linux (candump host time) | 0.013 ms | 0.008 ms | 0.075 ms | 0.399 ms |
+| Windows 11 on ARM, in a virtual machine (device timestamps) | 0.95 ms | 0.79 ms | 3.15 ms | 11.24 ms |
+
+The mean period was 10.0245 ms on macOS, 10.0068 ms in the Windows virtual machine and 10.0000 ms on Linux. A native Windows PC was not measured. Do not rely on the period being exact. A test that needs a tight period needs a sender that keeps its own time.
+
 ## MCP server
 
 `canimal mcp` runs an MCP server on standard input and output. An AI assistant that supports MCP can then use the adapter. Its 21 tools are `devices`, `name`, `status`, `stats`, `identify`, `health`, `setup`, `send`, `replay`, `obd`, `isotp_request`, `expect`, `capture`, `capture_start`, `stop`, `frames`, `summarize`, `decode`, `j1939_decode`, `diff` and `j1939_nodes`.
@@ -168,7 +188,7 @@ The tools take the same unit and channel as the command line and return the same
 
 For a longer capture, `capture_start` starts one in the background and returns a job id and the file's path. `frames` reads rows of the file while it is still being written (by default only when an ID's data changes). `stop` ends the job and returns the capture's result. `send` with `background` repeats a frame every `period_ms` until you call `stop` with its job id. `send` can also send a DBC message by name.
 
-The server can send frames. `--allow-send` limits what it may send, with the same values as `canimal send`. `--read-only` makes it refuse `send`, `obd`, `isotp_request` and `replay`. Even then, the `setup` tool can change bit rate, termination and listen-only (on Linux only if the rights are there), and `capture` with `normal` set acknowledges frames on the bus. `--max-rate` sets one frame rate cap (default 10000) for all its sends. Frames sent through the server go to the same send log.
+The server can send frames. `--allow-send` limits what it may send, with the same values as `canimal send`. `--read-only` makes it refuse `send`, `obd`, `isotp_request`, `replay`, and `expect` with `send`. Even then, the `setup` tool can change bit rate, termination and listen-only (on Linux only if the rights are there), and `capture` with `normal` set acknowledges frames on the bus. `--max-rate` sets one frame rate cap (default 10000) for all its sends. Frames sent through the server go to the same send log.
 
 On Linux, the `setup` tool never asks for a password. Without the rights, it returns the `sudo ip link` commands for you to run.
 

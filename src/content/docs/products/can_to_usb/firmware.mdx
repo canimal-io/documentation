@@ -42,7 +42,7 @@ shasum -a 256 canimal-can-usb-<version>.signed.bin
 
 ### 3. Flash the firmware
 
-Install `dfu-util`, then run:
+Install `dfu-util`, then run (on Linux, put `sudo` in front):
 
 ```
 dfu-util -d 1d50:606f,1d50:0005 -a 1 -R -D canimal-can-usb-<version>.signed.bin
