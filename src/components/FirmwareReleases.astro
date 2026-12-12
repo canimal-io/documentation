@@ -42,6 +42,7 @@ const labels = { 'linux-arm64': 'Linux, arm64 (Raspberry Pi, Jetson)', 'macos-ar
     <pre tabindex="0"><code>sha256sum canimal-linux-x86_64
 sudo install -m 755 canimal-linux-x86_64 /usr/local/bin/canimal
 canimal --help</code></pre>
+    <p><code>canimal update</code> needs <code>dfu-util</code>: <code>sudo apt install dfu-util</code> (Debian, Ubuntu, Raspberry Pi OS).</p>
     {others.map(o => (
       <>
         <h4>{labels[o.platform]}</h4>
@@ -56,16 +57,18 @@ canimal --help</code></pre>
             <pre tabindex="0"><code>sha256sum {fileName(o.file)}
 sudo install -m 755 {fileName(o.file)} /usr/local/bin/canimal
 canimal --help</code></pre>
+            <p><code>canimal update</code> needs <code>dfu-util</code>: <code>sudo apt install dfu-util</code> (Debian, Ubuntu, Raspberry Pi OS).</p>
           </>
         )}
         {o.platform.startsWith('macos') && (
           <>
-            <p>The macOS files need macOS 15 or later. They are not signed by Apple yet, so Gatekeeper blocks the first run. Check the download, remove the quarantine flag, install it and run it:</p>
+            <p>The macOS files are not signed by Apple yet, so Gatekeeper blocks the first run. Check the download, remove the quarantine flag, install it and run it:</p>
             <pre tabindex="0"><code>shasum -a 256 {fileName(o.file)}
 xattr -d com.apple.quarantine {fileName(o.file)}
 sudo mkdir -p /usr/local/bin
 sudo install -m 755 {fileName(o.file)} /usr/local/bin/canimal
 canimal --help</code></pre>
+            <p><code>canimal update</code> needs <code>dfu-util</code>: <code>brew install dfu-util</code>.</p>
           </>
         )}
         {o.platform.startsWith('windows') && (
@@ -76,7 +79,7 @@ New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\canimal" | Out-Null
 Move-Item {fileName(o.file)} "$env:LOCALAPPDATA\canimal\canimal.exe"
 [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$env:LOCALAPPDATA\canimal", 'User')</code></pre>
             <p>Open a new PowerShell window, then run <code>canimal --help</code>.</p>
-            <p>Windows needs the WinUSB driver on the CAN-USB before the tool can open it.</p>
+            <p>Firmware 1.0.0 and later needs no driver on Windows. Firmware 0.1.4 and older needs the WinUSB driver, or a firmware update from Linux or macOS first; the <a href="/products/can_to_usb/can_to_usb_guide/#windows">user guide</a> explains. <code>canimal.exe</code> includes <code>dfu-util</code> for <code>canimal update</code>.</p>
           </>
         )}
       </>

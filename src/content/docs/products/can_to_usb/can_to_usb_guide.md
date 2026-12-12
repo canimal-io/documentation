@@ -29,6 +29,22 @@ Each connector is a 9-pin D-Sub wired to CiA 106:
 | 3 | CAN_GND |
 | 7 | CAN_H |
 
+## Channel LEDs
+
+From firmware 1.0.0, each channel has three LEDs: TX, RX and TERM.
+
+| State | TX | RX | TERM |
+| --- | --- | --- | --- |
+| Channel not open | Off | Off | Shows termination |
+| Channel open, no traffic | On | Off | Shows termination |
+| A frame is sent | Off for 50 ms | | |
+| A frame goes to the computer | | On for 50 ms | |
+| Error passive | On | Blinks at 2 Hz | |
+| Bus-off | Off | On | |
+| Identify (`canimal identify`) | Alternates with RX every 100 ms | Alternates with TX every 100 ms | Blinks every 250 ms |
+
+TERM shows whether the 120 Ω terminator is enabled. On a busy bus the TX and RX pulses start at most every 100 ms, so the LEDs flicker instead of staying solid. In error passive, TX pulses still show. Identify stops by itself after 60 seconds, or when the tool stops it. TERM then goes back to showing termination.
+
 ## Linux
 
 ### Check the adapter is detected
@@ -320,10 +336,15 @@ The command prints how many frames and error frames it wrote, and the file name.
 
 Several `canimal` commands can use one unit at the same time, so you can capture in one terminal and send in another. The first command starts a background `canimal` process that holds the CAN-USB, and every command talks to it. It exits 3 seconds after the last command ends; there is nothing to start or stop. While a command has a channel open, `setup` cannot change that channel's bit rate, listen-only mode or up/down state; termination can still change. Other programs cannot open the CAN-USB while `canimal` holds it.
 
-<!-- Placeholder: firmware updates on Windows. Write this section once a canimal release bundles dfu-util into canimal.exe and `canimal update` works on Windows.
-
 ### Update the firmware
--->
+
+`canimal.exe` includes `dfu-util`, so there is nothing else to install. Download the firmware image (`.signed.bin`) from the [firmware page](/products/can_to_usb/firmware/), then:
+
+```powershell
+canimal update canimal-can-usb-<version>.signed.bin
+```
+
+If the update is interrupted, run the same command again. A unit on firmware 0.1.4 or older needs one update from Linux or macOS first, or the WinUSB driver installed with Zadig, including for the update-mode device (1d50:0005) that appears during the update. See [Install](#install-1) above.
 
 ## CAN FD (CAN 0 only, firmware 0.1.3 and later)
 
