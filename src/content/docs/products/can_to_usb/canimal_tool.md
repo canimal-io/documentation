@@ -73,7 +73,7 @@ To use captures and live frames in Wireshark, cantools, PlotJuggler, SavvyCAN, p
 | --- | --- |
 | `devices` | List the attached units with their channels, interfaces, state and bit rate. |
 | `status` | Show each channel's state, bit rate, termination and error counters. |
-| `setup` | Set bit rate, data rate (`--data-bitrate`, CAN FD, channel 0 only), termination (0 or 120), listen-only, and bring a channel up or down. |
+| `setup` | Set bit rate, data rate (`--data-bitrate`, CAN FD, channel 0 only) and its sample point (`--data-sample-point`), termination (0 or 120), listen-only, and bring a channel up or down. |
 | `name` | Give a unit a name to use instead of its serial number. |
 | `identify` | Blink one channel's LED so you can tell which unit it is. `--off` stops a blink started from another terminal (macOS and Windows). |
 | `capture` | Capture frames from one or more channels to a candump, ASC, BLF or pcapng file (`--format`). `--wireshark` shows the capture live in Wireshark. `--out -` writes to standard output. |
