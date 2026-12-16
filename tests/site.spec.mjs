@@ -167,7 +167,8 @@ test('fixture release rows lay out without sideways scrolling on mobile', async 
   const box = page.locator('.firmware-table');
   await box.scrollIntoViewIfNeeded();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  expect(await box.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+  // Starlight makes the table itself the scroll container, so check it as well as the wrapper.
+  for (const el of [box, box.locator('table')]) expect(await el.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
   for (const r of older) {
     const sha = box.locator('code', { hasText: r.sha256 });
     await expect(sha).toBeVisible();
