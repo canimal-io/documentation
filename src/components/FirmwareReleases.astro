@@ -95,9 +95,9 @@ Move-Item {fileName(o.file)} "$env:LOCALAPPDATA\canimal\canimal.exe"
         <tbody>
           {older.map(r => (
             <tr>
-              <td>{r.version}</td><td>{r.date}</td><td>{r.channel}</td>
-              <td><a href={r.file} download>{fileName(r.file)}</a></td>
-              <td>{formatSize(r.size)}</td><td><code>{r.sha256}</code></td><td><a href={r.notes}>Release notes</a></td>
+              <td data-label="Version">{r.version}</td><td data-label="Released">{r.date}</td><td data-label="Channel">{r.channel}</td>
+              <td data-label="File"><a href={r.file} download>{fileName(r.file)}</a></td>
+              <td data-label="Size">{formatSize(r.size)}</td><td data-label="SHA-256"><code>{r.sha256}</code></td><td data-label="Notes"><a href={r.notes}>Release notes</a></td>
             </tr>
           ))}
         </tbody>
@@ -110,4 +110,12 @@ Move-Item {fileName(o.file)} "$env:LOCALAPPDATA\canimal\canimal.exe"
   code { overflow-wrap: anywhere; }
   pre { overflow-x: auto; }
   dt { font-weight: 600; }
+  /* Narrow screens: one block per release, each value on its own line under its column name. */
+  @media (max-width: 50rem) {
+    .firmware-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .firmware-table table, .firmware-table tbody, .firmware-table tr, .firmware-table td { display: block; width: 100%; }
+    .firmware-table tr { padding: 0.5rem 0; border-bottom: 1px solid var(--sl-color-gray-5); }
+    .firmware-table td { border: 0; padding: 0.15rem 0.75rem; }
+    .firmware-table td::before { content: attr(data-label); display: block; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+  }
 </style>
