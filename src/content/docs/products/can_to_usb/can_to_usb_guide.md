@@ -215,14 +215,7 @@ Plug in the CAN-USB. The first time, macOS may ask you to allow the accessory; c
 canimal devices
 ```
 
-It lists each unit with its serial number and firmware version, and its three channels with their state and bit rate. For example:
-
-```text
-500100C5103211D7  firmware 0.1.4  bus 2 port 1
-  channel 0  usb:500100C5103211D7:0  STOPPED  - bit/s
-  channel 1  usb:500100C5103211D7:1  STOPPED  - bit/s
-  channel 2  usb:500100C5103211D7:2  STOPPED  500000 bit/s
-```
+It lists each unit with its serial number, name and firmware version, and its three channels with their state and bit rate.
 
 A channel has no bit rate (`-`) until you set one. The state reads `STOPPED` while no command has the channel open. To tell which unit is which, blink its LED:
 
@@ -240,13 +233,13 @@ canimal setup --channel 0 --bitrate 500000 --termination 120 --listen-only off -
 
 Do the same for `--channel 1` and `--channel 2` with the bit rate of each bus. Every node on a bus must use the same bit rate. Enable termination only when the adapter is at an end of the bus that has no other terminator; use `--termination 0` otherwise. [Setting termination](#setting-termination-for-individual-interfaces) explains when.
 
-Termination takes effect at once. The bit rate is saved and applied when a command opens the channel. `setup` prints each setting it applied. Check them:
+Termination takes effect at once. The bit rate is saved and applied when a command opens the channel. `setup` prints the channel's settings as a table. Check them:
 
 ```sh
 canimal status
 ```
 
-`status` shows each channel as `up` once it has a bit rate, with its bit rate, termination and error counts. The frame counters read `-`; they are not available here.
+`status` shows each channel's state, bit rate, termination and error counts.
 
 ### Send and receive
 
@@ -256,7 +249,7 @@ Send a frame on channel 1:
 canimal send --channel 1 --id 0x123 --data DEADBEEF
 ```
 
-`send` waits until another node acknowledges the frame, then prints `sent 1 frame(s)`. With no other node acknowledging, it prints `channel 1: frame not acknowledged (no other node on the bus?)` and exits with status 1, and the channel's TX error count in `canimal status` goes up, as on Linux.
+`send` waits until another node acknowledges the frame, then prints one line with the frame. With no other node acknowledging, it prints `canimal: bench:1: 123 not acknowledged (no other node ACKed it)` (with the name or serial number of your unit in place of `bench`) and exits with status 1, and the channel's TX error count in `canimal status` goes up, as on Linux.
 
 Capture 10 seconds from channel 2 to a file:
 
@@ -264,7 +257,7 @@ Capture 10 seconds from channel 2 to a file:
 canimal capture --channel 2 --duration 10 --normal --out can2.log
 ```
 
-The command prints how many frames and error frames it wrote, and the file name. `--normal` lets the adapter acknowledge frames from other nodes while it captures; leave it out to capture without acknowledging.
+The command prints a table with the number of frames and error frames it wrote, and the file name. `--normal` lets the adapter acknowledge frames from other nodes while it captures; leave it out to capture without acknowledging.
 
 Several `canimal` commands can use one unit at the same time, so you can capture in one terminal and send in another. The first command starts a background `canimal` process that holds the CAN-USB, and every command talks to it. It exits 3 seconds after the last command ends; there is nothing to start or stop. While a command has a channel open, `setup` cannot change that channel's bit rate, listen-only mode or up/down state; termination can still change. Other programs cannot open the CAN-USB while `canimal` holds it.
 
@@ -308,13 +301,13 @@ canimal setup --channel 0 --bitrate 500000 --termination 120 --listen-only off -
 
 Do the same for `--channel 1` and `--channel 2` with the bit rate of each bus. Every node on a bus must use the same bit rate. Enable termination only when the adapter is at an end of the bus that has no other terminator; use `--termination 0` otherwise. [Setting termination](#setting-termination-for-individual-interfaces) explains when.
 
-Termination takes effect at once. The bit rate is saved and applied when a command opens the channel. `setup` prints each setting it applied. Check them:
+Termination takes effect at once. The bit rate is saved and applied when a command opens the channel. `setup` prints the channel's settings as a table. Check them:
 
 ```powershell
 canimal status
 ```
 
-`status` shows each channel as `up` once it has a bit rate, with its bit rate, termination and error counts. The frame counters read `-`; they are not available here.
+`status` shows each channel's state, bit rate, termination and error counts.
 
 ### Send and receive
 
@@ -324,7 +317,7 @@ Send a frame on channel 1:
 canimal send --channel 1 --id 0x123 --data DEADBEEF
 ```
 
-`send` waits until another node acknowledges the frame, then prints `sent 1 frame(s)`. With no other node acknowledging, it prints `channel 1: frame not acknowledged (no other node on the bus?)` and exits with status 1, and the channel's TX error count in `canimal status` goes up, as on Linux.
+`send` waits until another node acknowledges the frame, then prints one line with the frame. With no other node acknowledging, it prints `canimal: bench:1: 123 not acknowledged (no other node ACKed it)` (with the name or serial number of your unit in place of `bench`) and exits with status 1, and the channel's TX error count in `canimal status` goes up, as on Linux.
 
 Capture 10 seconds from channel 2 to a file:
 
@@ -332,7 +325,7 @@ Capture 10 seconds from channel 2 to a file:
 canimal capture --channel 2 --duration 10 --normal --out can2.log
 ```
 
-The command prints how many frames and error frames it wrote, and the file name. `--normal` lets the adapter acknowledge frames from other nodes while it captures; leave it out to capture without acknowledging.
+The command prints a table with the number of frames and error frames it wrote, and the file name. `--normal` lets the adapter acknowledge frames from other nodes while it captures; leave it out to capture without acknowledging.
 
 Several `canimal` commands can use one unit at the same time, so you can capture in one terminal and send in another. The first command starts a background `canimal` process that holds the CAN-USB, and every command talks to it. It exits 3 seconds after the last command ends; there is nothing to start or stop. While a command has a channel open, `setup` cannot change that channel's bit rate, listen-only mode or up/down state; termination can still change. Other programs cannot open the CAN-USB while `canimal` holds it.
 
@@ -399,6 +392,64 @@ with can.Bus(channel="can0", interface="socketcan", fd=True) as bus:
         bitrate_switch=True,
     ))
 ```
+
+### CAN FD with canimal
+
+`canimal setup` sets the data bit rate with `--data-bitrate`, which turns CAN FD on for channel 0. `--data-sample-point` sets the sample point of the data phase, as a fraction of the bit (0.75 is 75%). It needs `--data-bitrate`. Without it the data phase uses the default for its rate. This sets 500 kbit/s and 2 Mbit/s with a 75% data sample point, with a unit named `bench`:
+
+```sh
+canimal setup --channel bench:0 --bitrate 500000 --data-bitrate 2000000 --data-sample-point 0.75 --termination 120 --listen-only off --up
+```
+
+```text
+UNIT   CH  LINK       STATE         BITRATE        DATA BITRATE    TERM  MODE
+bench   0  chanimal0  error-active  500000 @87.5%  2000000 @75.0%   120  normal
+```
+
+The bit rate columns show the rate and the sample point. On channel 1 and channel 2, `--data-bitrate` is refused:
+
+```text
+$ canimal setup --channel 1 --bitrate 500000 --data-bitrate 2000000 --up
+canimal: bench:1 has no CAN FD; only channel 0 does
+```
+
+`--fd` sends an FD frame, up to 64 bytes, with the bit-rate switch, so the data phase runs at the data bit rate. `--no-brs` sends it at the arbitration rate. `--count` and `--period` repeat it:
+
+```sh
+canimal send --channel 0 --id 0x456 --fd --data 00112233445566778899AABBCCDDEEFF
+canimal send --channel 0 --id 0x456 --fd --no-brs --data 00112233
+canimal send --channel 0 --id 0x18FF1234 --fd --count 3 --period 50 --data 0102030405060708090A0B0C
+```
+
+```text
+sent 1  bench:0  456  00 11 22 33 44 55 66 77 88 99 AA BB CC DD EE FF  FD BRS
+sent 1  bench:0  456  00 11 22 33  FD
+sent 3  bench:0  18FF1234  01 02 03 04 05 06 07 08 09 0A 0B 0C  FD BRS  every 50 ms
+```
+
+A second node, here a PCAN-USB FD set to the same rates, received these as FD frames: the first and third with BRS, the second without. An ID above 0x7FF is a 29-bit ID.
+
+`capture` records FD frames with their flags. In listen-only mode the adapter does not acknowledge frames, so when the only other node is one sender, its frames never complete and the capture is empty. Set the channel to normal mode and capture with `--normal`:
+
+```sh
+canimal capture --channel 0 --duration 3 --normal --out fd.log
+```
+
+```text
+UNIT   CH  FRAMES  ERR FRAMES  DROPPED  LOAD %  TIMEBASE  SECONDS  STOP      FILE
+bench   0       4           0        0     0.0  device        3.0  duration  fd.log
+```
+
+The candump file shows `##` and the flags digit for FD frames (`1` is BRS) and `#` for a classic frame, like `cansend`:
+
+```text
+(1797409483.769840) chanimal0 123##1DEADBEEF R
+(1797409484.073672) chanimal0 456##100112233445566778899AABBCCDDEEFF R
+(1797409484.377477) chanimal0 18FF1234##0AABBCCDD R
+(1797409484.680955) chanimal0 123#1122334455667788 R
+```
+
+The third frame is FD without BRS (flags digit `0`); the fourth is a classic frame.
 
 ## Firmware updates
 
