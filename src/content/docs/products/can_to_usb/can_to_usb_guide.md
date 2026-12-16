@@ -395,7 +395,7 @@ with can.Bus(channel="can0", interface="socketcan", fd=True) as bus:
 
 ### CAN FD with canimal
 
-`canimal setup` sets the data bit rate with `--data-bitrate`, which turns CAN FD on for channel 0. `--data-sample-point` sets the sample point of the data phase, as a fraction of the bit (0.75 is 75%). It needs `--data-bitrate`. Without it the data phase uses the default for its rate. This sets 500 kbit/s and 2 Mbit/s with a 75% data sample point, with a unit named `bench`:
+`canimal setup` sets the data bit rate with `--data-bitrate`, which turns CAN FD on for channel 0. `--data-sample-point` sets the sample point of the data phase, as a fraction of the bit (0.75 is 75%). It needs `--data-bitrate`. Without `--data-sample-point`, the data phase uses the default for its rate. This sets 500 kbit/s and 2 Mbit/s with a 75% data sample point, with a unit named `bench`:
 
 ```sh
 canimal setup --channel bench:0 --bitrate 500000 --data-bitrate 2000000 --data-sample-point 0.75 --termination 120 --listen-only off --up
@@ -440,7 +440,7 @@ UNIT   CH  FRAMES  ERR FRAMES  DROPPED  LOAD %  TIMEBASE  SECONDS  STOP      FIL
 bench   0       4           0        0     0.0  device        3.0  duration  fd.log
 ```
 
-The candump file shows `##` and the flags digit for FD frames (`1` is BRS) and `#` for a classic frame, like `cansend`:
+The candump file shows `##` and the flags digit for FD frames (`1` is BRS) and `#` for a classic frame, like `cansend`. These frames came from the PCAN peer, not from the sends above:
 
 ```text
 (1797409483.769840) chanimal0 123##1DEADBEEF R
@@ -449,7 +449,7 @@ The candump file shows `##` and the flags digit for FD frames (`1` is BRS) and `
 (1797409484.680955) chanimal0 123#1122334455667788 R
 ```
 
-The third frame is FD without BRS (flags digit `0`); the fourth is a classic frame.
+The third frame is FD without BRS (flags digit `0`); the fourth is a classic frame. The last letter is the direction: `R` received, `T` sent.
 
 ## Firmware updates
 
