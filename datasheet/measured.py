@@ -58,9 +58,7 @@ def rates_chart(setup: dict, rows: list[dict], direction: str) -> str:
     out = ["\\begin{figure}[H]\n  \\centering\n  \\begin{tikzpicture}\n    \\begin{axis}[\n        " + AXIS,
            "\n        ymin=50, ymax=2e4, ytick={100,1000,10000}, yticklabels={100,1\\,000,10\\,000},",
            "\n        xlabel={Bit rate (bit/s); for CAN FD, the data-phase bit rate}, ylabel={Frames per second},",
-           "\n        legend pos=south east,\n      ]\n",
-           "      \\addplot[domain=1e4:1e6, samples=2, thin, rulegray] {x/\\stdbits};\n"
-           "      \\addlegendentry{Bus limit, standard ID, 8 bytes}\n"]
+           "\n        legend pos=south east,\n      ]\n"]
     for ch in channels:
         pts = [(int(r["bitrate"]), int(r["dut_fps"])) for r in rows if int(r["channel"]) == ch and r["frame"] == "std8"]
         out.append(plot(STYLES[ch], pts, f"CAN {ch}, standard ID, 8 bytes"))
@@ -102,7 +100,7 @@ def latency_chart(setup: dict, rows: list[dict]) -> str:
     channels = sorted({int(r["channel"]) for r in rows})
     out = ["\\begin{figure}[H]\n  \\centering\n  \\begin{tikzpicture}\n    \\begin{axis}[\n        " + AXIS,
            "\n        xmax=2e6, ymin=100, ymax=3e4, ytick={100,1000,10000}, yticklabels={100,1\\,000,10\\,000},",
-           "\n        xlabel={Bit rate (bit/s)}, ylabel={Round trip ($\\mu$s)}, legend pos=north east, legend columns=2,",
+           "\n        xlabel={Bit rate (bit/s)}, ylabel={Round trip (µs)}, legend pos=north east, legend columns=2,",
            "\n      ]\n"]
     for ch in channels:
         mine = [r for r in rows if int(r["channel"]) == ch]
@@ -117,7 +115,7 @@ def latency_chart(setup: dict, rows: list[dict]) -> str:
                "CAN-USB reports it sent and acknowledged (the echo the Linux driver receives), one frame at a time, "
                f"{samples} frames per point. It includes the frame's own time on the bus, which is most of it at "
                "low bit rates. At 1 Mbit/s the median is "
-               + ", ".join(f"{number(int(r['median_us']))}~$\\mu$s on CAN {r['channel']}" for r in at_1m) + ".\n\n")
+               + ", ".join(f"{number(int(r['median_us']))}~µs on CAN {r['channel']}" for r in at_1m) + ".\n\n")
     out.append(setup_line(setup) + "\n")
     return "".join(out)
 
