@@ -75,8 +75,8 @@ def rates_chart(setup: dict, rows: list[dict], direction: str) -> str:
     lost = sum(int(r["lost"]) for r in rows)
     if direction == "receive":
         text = ("The peer on each channel's bus sends frames back to back; the chart shows how many the CAN-USB "
-                "received. At 1 Mbit/s with standard IDs: "
-                + ", ".join(f"CAN {r['channel']} {number(int(r['dut_fps']))}" for r in at_1m) + " frames/s. "
+                "received. At 1 Mbit/s with standard IDs, in frames/s: "
+                + ", ".join(f"{number(int(r['dut_fps']))} on CAN {r['channel']}" for r in at_1m) + ". "
                 + ("Every frame the peers sent was received. " if lost == 0 else f"{number(lost)} frames sent were not received. "))
         slow = [ch for ch, name in peer_names(setup).items() if ch in channels and "mcp251" in name]
         if slow:
@@ -86,8 +86,8 @@ def rates_chart(setup: dict, rows: list[dict], direction: str) -> str:
                      f"{number(round(best, -2))} frames/s: there the chart shows the peer's limit, not the CAN-USB's. ")
     else:
         text = ("The CAN-USB sends frames back to back to the peer; the chart counts the frames it sent and "
-                "had acknowledged on the bus. At 1 Mbit/s with standard IDs: "
-                + ", ".join(f"CAN {r['channel']} {number(int(r['dut_fps']))}" for r in at_1m) + " frames/s. ")
+                "had acknowledged on the bus. At 1 Mbit/s with standard IDs, in frames/s: "
+                + ", ".join(f"{number(int(r['dut_fps']))} on CAN {r['channel']}" for r in at_1m) + ". ")
     text += ("Frames were sent with cangen (can-utils, no gap) and counted from the Linux link counters over "
              "5 seconds, one channel at a time; each frame carries 8 data bytes (64 for CAN FD) with a counting "
              "payload.\n\n")
