@@ -156,16 +156,25 @@ test('firmware page follows the manifest and shows the update guide, linked from
   await info.attach('firmware', { path: info.outputPath('firmware.png'), contentType: 'image/png' });
 });
 
-test('fixture release rows lay out without horizontal page overflow on mobile', async ({ page }) => {
-  const manifest = JSON.parse(readFileSync(new URL('./fixtures/firmware/can-usb.json', import.meta.url), 'utf8'));
-  const { selectReleases, formatSize, fileName } = await import('../src/lib/firmware.mjs');
-  const { latest, older } = selectReleases(manifest);
-  expect(latest.version).toBe('9.9.9');
+test('fixture release rows lay out without sideways scrolling on mobile', async ({ page }, info) => {
+  test.skip(info.project.name !== 'fixture', 'needs the fixture build');
+  const manifest = JSON.parse(readFileSync(info.project.metadata.manifest, 'utf8'));
+  const { selectReleases } = await import('../src/lib/firmware.mjs');
+  const { older } = selectReleases(manifest);
+  expect(older.length).toBeGreaterThan(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(routes.firmware);
-  // Inject markup shaped like the component output so the layout is checked with realistic rows.
-  await page.locator('.sl-markdown-content').evaluate((e, html) => { e.insertAdjacentHTML('afterbegin', html); }, `
-    <h3>Latest stable release: ${latest.version}</h3><p><a href="${latest.file}">${fileName(latest.file)}</a> ${formatSize(latest.size)} <code style="overflow-wrap:anywhere">${latest.sha256}</code></p>
-    <div style="overflow-x:auto"><table><thead><tr><th>Version</th><th>SHA-256</th></tr></thead><tbody>${older.map(r => `<tr><td>${r.version}</td><td><code>${r.sha256}</code></td></tr>`).join('')}</tbody></table></div>`);
+  const box = page.locator('.firmware-table');
+  await box.scrollIntoViewIfNeeded();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // Starlight makes the table itself the scroll container, so check it as well as the wrapper.
+  for (const el of [box, box.locator('table')]) expect(await el.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+  for (const r of older) {
+    const sha = box.locator('code', { hasText: r.sha256 });
+    await expect(sha).toBeVisible();
+    const b = await sha.boundingBox();
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width).toBeLessThanOrEqual(390);
+  }
+  await page.screenshot({ path: info.outputPath('firmware-mobile.png'), fullPage: true });
 });

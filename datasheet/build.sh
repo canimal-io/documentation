@@ -57,6 +57,9 @@ with open(sys.argv[1], 'w') as f:
         f.write('\\newcommand\\%s{%s}\n' % (name, value))
 EOF
 
+# Measured charts from the rig's CSV files; an empty file when there are none.
+python3 datasheet/measured.py datasheet/data/measured "$B/measured.tex"
+
 md() { # md <page> <output> [pandoc -M options]
   page=$1 out=$2; shift 2
   pandoc -f gfm+yaml_metadata_block -t latex --lua-filter datasheet/filter.lua "$@" \
