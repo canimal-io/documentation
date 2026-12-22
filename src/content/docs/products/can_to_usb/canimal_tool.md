@@ -216,7 +216,7 @@ Differences from Linux:
 - While a command has a channel open, `setup` cannot change that channel's bit rate, data rate, listen-only mode or up/down state. Termination can still change.
 - A channel counts as up once it has a bit rate. `--down` marks it down.
 - No root rights are needed.
-- `state` reads `STOPPED` while no command has the channel open. Frame counters are not available.
+- The state reads `idle` while no command has the channel open (`STOPPED` with `--json`). Frame counters are not available.
 
 The Apple silicon file needs macOS 11 or later and the Intel file needs macOS 10.12 or later. The macOS files are not signed by Apple. The [firmware page](/products/can_to_usb/firmware/) shows the step for the first run. macOS may ask once to allow the accessory.
 
