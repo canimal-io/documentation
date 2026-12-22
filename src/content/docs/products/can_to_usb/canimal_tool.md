@@ -73,7 +73,7 @@ To use captures and live frames in Wireshark, cantools, PlotJuggler, SavvyCAN, p
 | --- | --- |
 | `devices` | List the attached units with their channels, interfaces, state and bit rate. |
 | `status` | Show each channel's state, bit rate, termination and error counters. |
-| `setup` | Set bit rate, data rate (`--data-bitrate`, CAN FD, channel 0 only), termination (0 or 120), listen-only, and bring a channel up or down. |
+| `setup` | Set bit rate, data rate (`--data-bitrate`, CAN FD, channel 0 only) and its sample point (`--data-sample-point`), termination (0 or 120), listen-only, and bring a channel up or down. |
 | `name` | Give a unit a name to use instead of its serial number. |
 | `identify` | Blink one channel's LED so you can tell which unit it is. `--off` stops a blink started from another terminal (macOS and Windows). |
 | `capture` | Capture frames from one or more channels to a candump, ASC, BLF or pcapng file (`--format`). `--wireshark` shows the capture live in Wireshark. `--out -` writes to standard output. |
@@ -216,7 +216,7 @@ Differences from Linux:
 - While a command has a channel open, `setup` cannot change that channel's bit rate, data rate, listen-only mode or up/down state. Termination can still change.
 - A channel counts as up once it has a bit rate. `--down` marks it down.
 - No root rights are needed.
-- `state` reads `STOPPED` while no command has the channel open. Frame counters are not available.
+- The state reads `idle` while no command has the channel open (`STOPPED` with `--json`). Frame counters are not available.
 
 The Apple silicon file needs macOS 11 or later and the Intel file needs macOS 10.12 or later. The macOS files are not signed by Apple. The [firmware page](/products/can_to_usb/firmware/) shows the step for the first run. macOS may ask once to allow the accessory.
 
