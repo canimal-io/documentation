@@ -1,8 +1,10 @@
 // Read-only cross-site smoke check. Full mode is a post-release gate, not a deploy command.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { load } from 'cheerio';
+import { JSDOM } from 'jsdom';
 
+// Page scripts are not run.
+const load = html => new JSDOM(html).window.document;
 const canonical = 'https://canimal.io/products';
 const origin = new URL(process.env.WEBSITE_ORIGIN ?? 'https://canimal.io').origin;
 const html = process.env.DOCS_ORIGIN
@@ -12,9 +14,9 @@ const html = process.env.DOCS_ORIGIN
       return response.text();
     })()
   : readFileSync('dist/products/can_to_usb/can_to_usb_specs/index.html', 'utf8');
-const $ = load(html);
-assert.equal($('main a').filter((_, e) => $(e).text() === 'Canimal CAN-USB Transceiver').attr('href'), canonical);
-assert.equal($('a[href*="/product/canimal-can-usb"]').length, 0);
+const doc = load(html);
+assert.equal([...doc.querySelectorAll('main a')].find(e => e.textContent === 'Canimal CAN-USB Transceiver')?.getAttribute('href'), canonical);
+assert.equal(doc.querySelectorAll('a[href*="/product/canimal-can-usb"]').length, 0);
 
 async function check(route, legacy = false) {
   let url = new URL(route, origin);
@@ -36,10 +38,10 @@ async function check(route, legacy = false) {
     if (legacy) assert.ok(hops > 0, 'Legacy route must permanently redirect');
     else assert.equal(hops, 0, 'Canonical link should resolve directly');
     const product = load(await response.text());
-    assert.equal(product('h1').text().trim(), 'Canimal CAN-USB', 'Reject soft 404 or homepage');
+    assert.equal([...product.querySelectorAll('h1')].map(e => e.textContent).join('').trim(), 'Canimal CAN-USB', 'Reject soft 404 or homepage');
     // Before the compatibility PR is released, current production has no canonical tag.
     if (!process.argv.includes('--canonical-only')) {
-      assert.equal(product('link[rel="canonical"]').attr('href'), canonical);
+      assert.equal(product.querySelector('link[rel="canonical"]')?.getAttribute('href'), canonical);
     }
     console.log(`PASS ${route} -> ${url.pathname} (${hops} permanent redirects)`);
     return;
