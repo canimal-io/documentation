@@ -83,7 +83,18 @@ Each datagram is one JSON object, with the time `t` in seconds and one nested ob
 {"t": 1796789433.485610, "Engine": {"Rpm": 1040.0, "CoolantTemp": -40}}
 ```
 
-This is the format PlotJuggler's UDP Server streaming plugin reads, with the message protocol set to JSON and `t` as the timestamp. We checked the output against PlotJuggler's own UDP example client, not in PlotJuggler itself.
+In PlotJuggler 4:
+
+1. Open the Marketplace and install two extensions: UDP Server and JSON Parser.
+2. Open the Stream tab, choose UDP Server and select **+** (Start streaming).
+3. Set the address to `127.0.0.1`, the port to `9870` and the message serialization to `json`, then select OK.
+4. Start `canimal decode` with the command above. Drag a signal from the list onto the plot.
+
+PlotJuggler plots each value at the time it arrives. To use the time of the frame instead, turn on "Use embedded timestamp field" and enter `t` as the field name.
+
+A vehicle can have hundreds of signals. To send only the ones you want to plot, add `--signal` and the signal name, once for each signal.
+
+Tested with PlotJuggler 4.2.2 on macOS.
 
 ## SavvyCAN
 
