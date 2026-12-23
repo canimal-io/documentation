@@ -1,11 +1,16 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { load } from 'cheerio';
+import { JSDOM } from 'jsdom';
 import path from 'node:path';
 import { validateEntry, selectReleases, compareVersions, validDate, isFixtureManifestPath, isFixtureOutDir } from '../src/lib/firmware.mjs';
 const read = p => readFileSync(p, 'utf8');
 const hash = b => createHash('sha256').update(b).digest('hex');
+// Parsed once per file; page scripts are not run.
+const pages = new Map();
+const load = file => pages.get(file) ?? pages.set(file, new JSDOM(read(file)).window.document).get(file);
+const text = (doc, selector) => [...doc.querySelectorAll(selector)].map(e => e.textContent).join('');
+const ids = doc => new Set([...doc.querySelectorAll('[id]')].map(e => e.getAttribute('id')));
 const baseline = JSON.parse(read('review/content-baseline.json'));
 for (const [name, data] of Object.entries(baseline.pages)) {
   const body = read(`src/content/docs/${name}`).split('---').slice(2).join('---');
@@ -20,36 +25,36 @@ assert.equal(read('CNAME'), read('dist/CNAME'));
 assert.equal(read('dist/CNAME').trim(), 'docs.canimal.io');
 const routes = ['/', '/products/can_to_usb/can_to_usb_specs/', '/products/can_to_usb/can_to_usb_guide/', '/products/can_to_usb/firmware/'];
 for (const route of routes) {
-  const $ = load(read(`dist${route}index.html`));
-  assert.equal($('link[rel="canonical"]').attr('href'), `https://docs.canimal.io${route}`);
-  assert.equal($('h1').length, 1, `One page heading: ${route}`);
-  assert.equal($('main').length, 1);
-  assert.ok($('meta[name="description"]').attr('content'));
-  assert.ok($('html').attr('lang'));
-  $('img').each((_, e) => assert.ok($(e).attr('alt') !== undefined, `Missing alt: ${route}`));
+  const doc = load(`dist${route}index.html`);
+  assert.equal(doc.querySelector('link[rel="canonical"]')?.getAttribute('href'), `https://docs.canimal.io${route}`);
+  assert.equal(doc.querySelectorAll('h1').length, 1, `One page heading: ${route}`);
+  assert.equal(doc.querySelectorAll('main').length, 1);
+  assert.ok(doc.querySelector('meta[name="description"]')?.getAttribute('content'));
+  assert.ok(doc.querySelector('html').getAttribute('lang'));
+  for (const e of doc.querySelectorAll('img')) assert.ok(e.hasAttribute('alt'), `Missing alt: ${route}`);
 }
 function walk(dir) { return readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(dir,e.name)) : [path.join(dir,e.name)]); }
 let checked = 0;
 for (const file of walk('dist').filter(p => p.endsWith('.html'))) {
-  const $ = load(read(file));
+  const page = load(file);
   const pagePath = '/' + file.slice(5).replace(/index\.html$/, '');
-  for (const e of $('a[href],img[src],script[src],link[href]').toArray()) {
-    const raw = $(e).attr('href') ?? $(e).attr('src');
+  for (const e of page.querySelectorAll('a[href],img[src],script[src],link[href]')) {
+    const raw = e.getAttribute('href') ?? e.getAttribute('src');
     const url = new URL(raw, `https://docs.canimal.io${pagePath}`);
     if (url.origin !== 'https://docs.canimal.io') continue;
     let target = 'dist' + decodeURIComponent(url.pathname);
     if (target.endsWith('/')) target += 'index.html';
     assert.ok(existsSync(target), `Broken internal URL ${raw} in ${file}`);
     if (url.hash && target.endsWith('.html')) {
-      const doc = load(read(target));
       const id = decodeURIComponent(url.hash.slice(1));
-      assert.ok(doc('[id]').toArray().some(el => doc(el).attr('id') === id), `Broken anchor ${raw} in ${file}`);
+      assert.ok(ids(load(target)).has(id), `Broken anchor ${raw} in ${file}`);
     }
     checked++;
   }
 }
-const guide = read('dist/products/can_to_usb/can_to_usb_guide/index.html');
-assert.ok(!load(guide)('pre').text().includes('termination on'));
+const guideFile = 'dist/products/can_to_usb/can_to_usb_guide/index.html';
+const guide = read(guideFile);
+assert.ok(!text(load(guideFile), 'pre').includes('termination on'));
 assert.ok(guide.includes('termination 120') && guide.includes('termination 0'));
 assert.ok(guide.includes('The fitted resistance was not measured'));
 assert.ok(existsSync('dist/404.html'));
@@ -69,18 +74,17 @@ assert.equal(workflow.jobs.deploy.environment.name, 'github-pages');
 assert.equal(workflow.on.workflow_dispatch.inputs.deploy.default, false);
 for (const step of workflow.jobs.check.steps) assert.ok(!/deploy-pages|configure-pages|upload-pages-artifact/.test(step.uses ?? ''));
 for (const job of Object.values(workflow.jobs)) for (const step of job.steps) if (step.uses) assert.match(step.uses, /@[a-f0-9]{40}$/);
-assert.equal(load(read('dist/404.html'))('meta[name="robots"]').attr('content'), 'noindex');
-const specs = load(read('dist/products/can_to_usb/can_to_usb_specs/index.html'));
-assert.ok(specs('main').text().includes('< 42 μs'));
-assert.equal(specs('main a[href="https://canimal.io/products"]').text(), 'Canimal CAN-USB Transceiver');
-assert.equal(specs('a[href*="/product/canimal-can-usb"]').length, 0, 'No legacy product links');
+assert.equal(load('dist/404.html').querySelector('meta[name="robots"]')?.getAttribute('content'), 'noindex');
+const specs = load('dist/products/can_to_usb/can_to_usb_specs/index.html');
+assert.ok(text(specs, 'main').includes('< 42 μs'));
+assert.equal(text(specs, 'main a[href="https://canimal.io/products"]'), 'Canimal CAN-USB Transceiver');
+assert.equal(specs.querySelectorAll('a[href*="/product/canimal-can-usb"]').length, 0, 'No legacy product links');
 console.log('PASS: parsed workflow deployment isolation, action pins, 404 noindex and rendered specification text');
 
 for (const [name, data] of Object.entries(baseline.pages)) {
   const route = /^index\.mdx?$/.test(name) ? '' : name.replace(/\.mdx?$/, '') + '/';
-  const $ = load(read(`dist/${route}index.html`));
-  const ids = new Set($('[id]').toArray().map(e => $(e).attr('id')));
-  for (const id of data.legacyHeadingIds) assert.ok(ids.has(id), `Lost legacy heading anchor: ${name}#${id}`);
+  const found = ids(load(`dist/${route}index.html`));
+  for (const id of data.legacyHeadingIds) assert.ok(found.has(id), `Lost legacy heading anchor: ${name}#${id}`);
 }
 console.log('PASS: all legacy content heading anchors retained');
 
@@ -230,7 +234,7 @@ const armTool = { file: `/firmware/can-usb/${v0}/canimal-linux-x86_64`, size: 1,
 assert.deepEqual(validateEntry({ ...fixture.releases[0], canimal: armTool }), []);
 assert.deepEqual(validateEntry({ ...fixture.releases[0], canimal: { ...armTool, others: [] } }), []);
 // The built page lists every manifest entry; with none it shows the empty state.
-const fw = load(read('dist/products/can_to_usb/firmware/index.html'))('main').text();
+const fw = text(load('dist/products/can_to_usb/firmware/index.html'), 'main');
 for (const r of manifest.releases) assert.ok(fw.includes(r.version) && fw.includes(r.sha256), `Page omits ${r.version}`);
 if (manifest.releases.length === 0) assert.ok(fw.includes('No public release yet; contact support for firmware updates.'));
 const latestTool = selectReleases(manifest).latest?.canimal;
