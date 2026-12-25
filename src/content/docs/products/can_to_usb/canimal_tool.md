@@ -78,7 +78,7 @@ To use captures and live frames in Wireshark, cantools, PlotJuggler, SavvyCAN, p
 | `identify` | Blink one channel's LED so you can tell which unit it is. `--off` stops a blink started from another terminal (macOS and Windows). |
 | `capture` | Capture frames from one or more channels to a candump, ASC, BLF or pcapng file (`--format`). `--wireshark` shows the capture live in Wireshark. `--out -` writes to standard output. With a `--trigger` option it [saves what happened around a fault](#capture-around-a-fault). |
 | `summarize` | Per-ID summary of a capture. |
-| `decode` | Decode a capture, or live frames (`--live`), with a DBC file. `--format jsonl` or `csv` prints one line per frame or one row per value as frames arrive. `--udp HOST:PORT` sends each JSON line to that address, for PlotJuggler. `--format mcap` writes a file for Foxglove. |
+| `decode` | Decode a capture, or live frames (`--live`), with a DBC file. `--format jsonl` or `csv` prints one line per frame or one row per value as frames arrive. `--udp HOST:PORT` sends each JSON line to that address, for PlotJuggler. `--format mcap -o FILE` writes a file for Foxglove from a capture. |
 | `diff` | Compare a baseline capture with an action capture: which IDs, bytes and bits differ. |
 | `find` | Find the bits of a log that carry a value you know, from a CSV of time and value or from OBD-II answers in the same log. |
 | `j1939 decode`, `j1939 nodes` | Decode J1939 PGNs and SPNs, with the active faults (DM1) of each source, and list the claimed addresses and NAMEs. |
@@ -124,7 +124,8 @@ Each fault gets its own file, with the local time in the name, such as `fault-20
 | `--before`, `--after` | Seconds to keep from before and after the trigger. |
 
 - `--trigger-id`, `--trigger-data` and `--trigger-signal` must all match the same frame if you give more than one.
-- A signal or data condition that stays true gives one file. The next file needs a frame that did not match, and `--after` seconds without a match.
+- A signal or data condition that stays true gives one file. The next file needs a frame with that ID that did not match, and `--after` seconds without a match.
+- An ID alone, or an error frame, gives the next file only after `--after` seconds without one.
 - `--id` only picks which frames are written.
 - 30 seconds of a full 1 Mbit/s bus take about 20 MB of memory.
 
@@ -162,7 +163,7 @@ canimal send --channel 1 --dbc vehicle.dbc --message Torque --set Request=12.5 \
   --counter Count --checksum Crc=crc8-j1850 --period 10
 ```
 
-This sends the message every 10 ms until Ctrl-C. The counter starts at its `--set` value, or 0, and wraps at the signal's length. The checksum is `xor`, `sum`, `crc8-j1850` or `crc8-autosar` (polynomial 0x2F). It covers every byte of the message except its own, and its signal must be 8 bits on a byte boundary. `--data-id` adds the data ID of AUTOSAR E2E Profile 2 to `crc8-autosar`. Profile 1 is not supported.
+This sends the message every 10 ms until Ctrl-C. The counter starts at its `--set` value, or 0, and wraps at the signal's length. The checksum is `xor`, `sum`, `crc8-j1850` or `crc8-autosar` (polynomial 0x2F). It covers every byte of the message except its own, and its signal must be 8 bits on a byte boundary. `--data-id HEX` adds the data ID of AUTOSAR E2E Profile 2 to `crc8-autosar`: 1 byte, or the profile's list of 16 bytes with a 4-bit counter. Profile 1 is not supported.
 
 ### Replay
 
@@ -177,6 +178,8 @@ canimal replay capture.log --channel 1 --speed 1.0 --loop 1
 ```sh
 canimal replay capture.log --channel 1 --from 5 --to 10 --id 0x100-0x1FF
 ```
+
+### OBD-II, ISO-TP and waiting for a frame
 
 `obd` has three actions: `pids` (live data), `dtc` (stored trouble codes) and `vin`.
 
@@ -212,7 +215,7 @@ canimal canopen read --channel 1 5 "Error code" --eds drive.eds
 canimal canopen read --channel 1 5 0x603F
 ```
 
-Here 5 is the node ID. A sub-object is `Parent.Child`, and upper and lower case do not matter. A name that is not in the file, or fits several objects, is refused with the closest names and their numbers, and nothing is sent. Unsigned values are shown in decimal and hex, such as `28961 (0x7121)`.
+Here 5 is the node ID. A sub-object is `Parent.Child`, and upper and lower case do not matter. A name that is not in the file, or fits several objects, is refused with the closest names and their numbers, and nothing is sent. With `--eds`, unsigned values are shown in decimal and hex, such as `28961 (0x7121)`.
 
 ### Period of a periodic send
 
