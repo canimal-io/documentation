@@ -195,6 +195,8 @@ A decode with the converted DBC file gave the same signal values.
 
 **Linux.** On Linux, `canimal setup` brings a channel up as a SocketCAN interface (`canimal devices` shows its name). Every SocketCAN tool, such as `candump`, `cansend` and python-can's `socketcan` interface, works on it without `canimal`. This was not run for this page.
 
+**ROS 2.** On Linux, ROS 2 uses the same SocketCAN interface. See [ROS 2](/products/can_to_usb/ros2/).
+
 ## Start a capture when a frame arrives
 
 `canimal expect` waits for a frame, or for a signal value from a DBC file, and exits with 0 when it sees it and 1 when the time runs out. Chain it with `capture` to start a capture on a trigger:

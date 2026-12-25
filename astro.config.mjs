@@ -32,6 +32,7 @@ export default defineConfig({
         { label: 'Firmware', link: '/products/can_to_usb/firmware/' },
         { label: 'canimal tool', link: '/products/can_to_usb/canimal_tool/' },
         { label: 'canimal with other tools', link: '/products/can_to_usb/canimal_with_other_tools/' },
+        { label: 'ROS 2', link: '/products/can_to_usb/ros2/' },
       ] },
     ],
     customCss: ['./src/styles/custom.css'],
