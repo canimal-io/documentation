@@ -8,7 +8,7 @@ On Linux the CAN-USB is a normal SocketCAN interface, so ROS 2 packages that use
 - [ros2_socketcan](https://github.com/autowarefoundation/ros2_socketcan) passes frames between the bus and ROS 2 topics. It supports CAN and CAN FD.
 - [ros2_canopen](https://ros-industrial.github.io/ros2_canopen/manual/rolling/) runs a CANopen master and gives each device ROS 2 services and topics.
 
-The commands and output are from a real run, except that the packages were installed in several steps instead of the one install command shown. In the examples `can0` is channel 0 of the CAN-USB. `can3` is a second CAN adapter at the other end of the bus, on the same computer.
+The commands and output are from a real run. In the examples `can0` is channel 0 of the CAN-USB. `can3` is a second CAN adapter at the other end of the bus, on the same computer.
 
 ## Tested versions
 
@@ -26,21 +26,30 @@ RoboStack has ROS 2 as conda packages, which install without root. With [microma
 
 ```sh
 micromamba create -n ros -c robostack-jazzy -c conda-forge \
-  ros-jazzy-ros2cli-common-extensions ros-jazzy-ros2-socketcan ros-jazzy-canopen \
+  ros-jazzy-ros2cli-common-extensions ros-jazzy-ros2-socketcan=1.4.0 ros-jazzy-canopen=0.3.4 \
   "setuptools<81" cxx-compiler cmake make pkg-config colcon-common-extensions git
 micromamba activate ros
 ```
 
-The second line of packages is only needed for CANopen.
+The last line of packages is only needed for CANopen. `candump` and `cansend` come from can-utils:
+
+```sh
+sudo apt install can-utils
+```
+
+Commands that keep running, such as `ros2 launch` and `candump`, each need their own terminal. Run `micromamba activate ros` in every new terminal.
 
 ## Bring the interface up
 
-Set the bit rate of your bus, here 500 kbit/s:
+Set the bit rate of your bus, here 500 kbit/s, on both adapters:
 
 ```sh
 sudo ip link set can0 down
 sudo ip link set can0 type can bitrate 500000 fd off
 sudo ip link set can0 up
+sudo ip link set can3 down
+sudo ip link set can3 type can bitrate 500000 fd off
+sudo ip link set can3 up
 ```
 
 The bus needs a 120 Ω terminator at each end. The CAN-USB has one that you can [turn on](/products/can_to_usb/can_to_usb_guide/#setting-termination-for-individual-interfaces).
@@ -55,14 +64,14 @@ ros2 launch ros2_socketcan socket_can_bridge.launch.xml interface:=can0
 
 It sends what you publish on `/to_can_bus`, and publishes received frames on `/from_can_bus`. Both use `can_msgs/msg/Frame`. On a quiet bus the bridge prints `No CAN frame received` once a second. Add `warn_on_receive_timeout:=false` to turn that off.
 
-**Send.** Publish one frame. `data` always has 8 bytes, and `dlc` says how many are sent:
+**Send.** Start `candump can3` to see the other end of the bus. Then publish one frame. `data` always has 8 bytes, and `dlc` says how many are sent:
 
 ```sh
 ros2 topic pub --once -w 1 /to_can_bus can_msgs/msg/Frame \
   "{id: 0x123, dlc: 4, data: [0xDE, 0xAD, 0xBE, 0xEF, 0, 0, 0, 0]}"
 ```
 
-`candump can3` at the other end shows it:
+`candump` shows it:
 
 ```text
   can3  123   [4]  DE AD BE EF
@@ -71,16 +80,16 @@ ros2 topic pub --once -w 1 /to_can_bus can_msgs/msg/Frame \
 **Receive.** Wait for one frame:
 
 ```sh
-ros2 topic echo --once /from_can_bus
+ros2 topic echo --once /from_can_bus can_msgs/msg/Frame
 ```
 
-The other end sends one with `cansend can3 321#11223344`. The topic shows ID 0x321 as 801, and the data in decimal:
+Then send one from the other end with `cansend can3 321#11223344`. The topic shows ID 0x321 as 801, and the data in decimal:
 
 ```text
 header:
   stamp:
-    sec: 1798162433
-    nanosec: 144865376
+    sec: 1798169101
+    nanosec: 475420587
   frame_id: can
 id: 801
 is_rtr: false
@@ -96,29 +105,33 @@ data:
 - 0
 - 0
 - 0
+---
 ```
 
 ## CAN FD frames on topics
 
-CAN FD works on channel 0 (`can0`) only. Set a data bit rate, here 2 Mbit/s, and start the bridge with `enable_can_fd`:
+CAN FD works on channel 0 (`can0`) only. Stop the bridge and `candump` with Ctrl+C. Set a data bit rate, here 2 Mbit/s, and start the bridge with `enable_can_fd`:
 
 ```sh
 sudo ip link set can0 down
 sudo ip link set can0 type can bitrate 500000 dbitrate 2000000 fd on
 sudo ip link set can0 up
+sudo ip link set can3 down
+sudo ip link set can3 type can bitrate 500000 dbitrate 2000000 fd on
+sudo ip link set can3 up
 ros2 launch ros2_socketcan socket_can_bridge.launch.xml interface:=can0 enable_can_fd:=true
 ```
 
 The topic names stay the same, but the type is now `ros2_socketcan_msgs/msg/FdFrame`. It has `len` in place of `dlc`, and `data` has only the bytes of the frame.
 
-**Send** 12 bytes:
+**Send.** Start `candump -x can3`, then publish 12 bytes:
 
 ```sh
 ros2 topic pub --once -w 1 /to_can_bus ros2_socketcan_msgs/msg/FdFrame \
   "{id: 0x123, len: 12, data: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}"
 ```
 
-`candump -x can3` at the other end:
+`candump` shows:
 
 ```text
   can3  RX - -  123  [12]  01 02 03 04 05 06 07 08 09 0A 0B 0C
@@ -126,13 +139,13 @@ ros2 topic pub --once -w 1 /to_can_bus ros2_socketcan_msgs/msg/FdFrame \
 
 The first `-` means the frame was sent without bit rate switching (BRS): all of it went at 500 kbit/s. `FdFrame` has no field for BRS.
 
-**Receive.** The other end sends 12 bytes with BRS, `cansend can3 321##1112233445566778899AABBCC`. `ros2 topic echo --once /from_can_bus` shows:
+**Receive.** Start `ros2 topic echo --once /from_can_bus ros2_socketcan_msgs/msg/FdFrame`, then send 12 bytes with BRS from the other end, `cansend can3 321##1112233445566778899AABBCC`. The topic shows:
 
 ```text
 header:
   stamp:
-    sec: 1798162461
-    nanosec: 774805202
+    sec: 1798169138
+    nanosec: 866423835
   frame_id: can
 id: 801
 is_extended: false
@@ -151,6 +164,7 @@ data:
 - 170
 - 187
 - 204
+---
 ```
 
 With `enable_can_fd` on, classic CAN frames from the bus arrive on the same topic. The message does not say which kind a frame was.
@@ -168,6 +182,8 @@ git clone -b 0.3.4 https://github.com/ros-industrial/ros2_canopen.git src/ros2_c
 colcon build --packages-select canopen_master_driver canopen_fake_slaves --cmake-args -DBUILD_TESTING=OFF
 source install/setup.bash
 ```
+
+From here on, run `source ~/ros2_ws/install/setup.bash` in every new terminal too, after `micromamba activate ros`.
 
 Make a folder for the bus configuration and copy the example EDS file into it:
 
@@ -201,21 +217,21 @@ Generate the master's configuration, `master.dcf`:
 dcfgen -v -d . -rS bus.yml
 ```
 
-Bring `can0` up as classic CAN, as [above](#bring-the-interface-up). Start the simulated device at the other end:
+Stop the CAN FD bridge and `candump` with Ctrl+C, and set both interfaces back to classic CAN with the commands [above](#bring-the-interface-up). Start `candump can3`, and start the simulated device at the other end:
 
 ```sh
 ros2 launch canopen_fake_slaves basic_slave.launch.py \
   can_interface_name:=can3 node_id:=2 slave_config:=$HOME/can_bus/simple.eds
 ```
 
-In a second terminal, with the same environment, start the master on the CAN-USB:
+Start the master on the CAN-USB:
 
 ```sh
 ros2 launch canopen_core canopen.launch.py can_interface_name:=can0 \
   bus_config:=$HOME/can_bus/bus.yml master_config:=$HOME/can_bus/master.dcf
 ```
 
-In a third terminal, read the vendor ID, object 0x1018 subindex 1:
+Read the vendor ID, object 0x1018 subindex 1:
 
 ```sh
 ros2 service call /my_device/sdo_read canopen_interfaces/srv/CORead "{index: 0x1018, subindex: 1}"
@@ -237,7 +253,7 @@ canopen_interfaces.srv.COWrite_Response(success=True)
 canopen_interfaces.srv.CORead_Response(success=True, data=100)
 ```
 
-The write and its reply on the bus, from `candump can3`:
+The write and its reply on the bus, from `candump`:
 
 ```text
   can3  602   [8]  23 00 40 00 64 00 00 00
