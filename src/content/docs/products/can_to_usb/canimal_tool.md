@@ -76,18 +76,23 @@ To use captures and live frames in Wireshark, cantools, PlotJuggler, SavvyCAN, p
 | `setup` | Set bit rate, data rate (`--data-bitrate`, CAN FD, channel 0 only) and its sample point (`--data-sample-point`), termination (0 or 120), listen-only, and bring a channel up or down. |
 | `name` | Give a unit a name to use instead of its serial number. |
 | `identify` | Blink one channel's LED so you can tell which unit it is. `--off` stops a blink started from another terminal (macOS and Windows). |
-| `capture` | Capture frames from one or more channels to a candump, ASC, BLF or pcapng file (`--format`). `--wireshark` shows the capture live in Wireshark. `--out -` writes to standard output. |
+| `capture` | Capture frames from one or more channels to a candump, ASC, BLF or pcapng file (`--format`). `--wireshark` shows the capture live in Wireshark. `--out -` writes to standard output. With a `--trigger` option it [saves what happened around a fault](#capture-around-a-fault). |
 | `summarize` | Per-ID summary of a capture. |
-| `decode` | Decode a capture, or live frames (`--live`), with a DBC file. `--format jsonl` or `csv` prints one line per frame or one row per value as frames arrive. `--udp HOST:PORT` sends each JSON line to that address, for PlotJuggler. |
+| `decode` | Decode a capture, or live frames (`--live`), with a DBC file. `--format jsonl` or `csv` prints one line per frame or one row per value as frames arrive. `--udp HOST:PORT` sends each JSON line to that address, for PlotJuggler. `--format mcap` writes a file for Foxglove. |
 | `diff` | Compare a baseline capture with an action capture: which IDs, bytes and bits differ. |
+| `find` | Find the bits of a log that carry a value you know, from a CSV of time and value or from OBD-II answers in the same log. |
 | `j1939 decode`, `j1939 nodes` | Decode J1939 PGNs and SPNs, with the active faults (DM1) of each source, and list the claimed addresses and NAMEs. |
-| `health` | Watch error frames (warning, passive, bus-off, restart) with times and likely causes. Exits with 1 on a problem. |
+| `health` | Watch error frames (warning, passive, bus-off, restart) with times and likely causes. Exits with 1 on a problem. A listen-only channel shows `not counted`, because the unit does not count errors in that mode. |
 | `stats` | Show the device's TX queue depths, dropped RX frames and USB latency. `--clear` zeroes them and `--watch` repeats every second. |
-| `send` | Send CAN frames on one channel, by ID and data, or a DBC message by name (`--dbc`, `--message`, `--set`). |
+| `send` | Send CAN frames on one channel, by ID and data, or a DBC message by name (`--dbc`, `--message`, `--set`), with a [counter and a checksum](#counter-and-checksum) if the message has them. |
 | `replay` | Send the frames of a capture file on one channel, or part of it (`--from`, `--to`, `--id`). |
 | `expect` | Wait for a frame, data bytes or a DBC signal value on one channel. Exits 0 when seen and 1 on timeout. |
 | `isotp` | Send one ISO-TP request and print the reply. `--scan` lists the ECUs that answer. |
+| `uds` | Read an ECU over UDS: `session`, `did` (VIN, software versions or any DID), `dtc`, and `scan` for ECUs. It does not write. |
 | `obd` | Read live data, trouble codes and the VIN over OBD-II. |
+| `canopen` | Watch a CANopen bus (`monitor`), list nodes, [read and write objects](#canopen-objects), and send NMT commands. |
+| `bridge` | Forward frames both ways between two channels, and drop or change the ones you name. |
+| `serve` | Serve the channels over TCP as socketcand does, for python-can on macOS and Windows. |
 | `update` | Install a firmware image (`.signed.bin`) with `dfu-util`. On Linux it needs `sudo`. On Windows, `canimal.exe` includes `dfu-util`. |
 | `mcp` | Run the MCP server. |
 | `install-permissions` | Linux only: one-time `sudo` step so `ip link set` on CAN links needs no password. |
@@ -99,6 +104,29 @@ canimal capture --channel truck:1 --channel bench:0 --duration 60
 ```
 
 `canimal capture --channel 1 --wireshark` starts Wireshark and shows the frames live. It looks for Wireshark on the `PATH` and in its normal install folder on macOS and Windows, so a standard install works without changes. If you stop `canimal` with Ctrl-C, Wireshark stays open with what was captured.
+
+## Capture around a fault
+
+From tool version 1.2.0, `capture` can wait for a fault and save only what happened around it: by default the 30 seconds before it and the 5 seconds after it.
+
+```sh
+canimal capture --channel 1 --dbc vehicle.dbc --trigger-signal Speed '>' 120 --out fault.log
+```
+
+Each fault gets its own file, with the local time in the name, such as `fault-20260131-235959.log`. The capture then waits for the next fault, until Ctrl-C, `--duration` or `--max-files`.
+
+| Option | What it does |
+| --- | --- |
+| `--trigger-id` | Trigger on a frame with this ID. |
+| `--trigger-data` | Trigger on these data bytes, written as for `expect --data`. |
+| `--trigger-signal` | Trigger on a signal value. Needs `--dbc`. |
+| `--trigger-error` | Trigger on an error frame. |
+| `--before`, `--after` | Seconds to keep from before and after the trigger. |
+
+- `--trigger-id`, `--trigger-data` and `--trigger-signal` must all match the same frame if you give more than one.
+- A signal or data condition that stays true gives one file. The next file needs a frame that did not match, and `--after` seconds without a match.
+- `--id` only picks which frames are written.
+- 30 seconds of a full 1 Mbit/s bus take about 20 MB of memory.
 
 ## Finding the bit rate
 
@@ -124,6 +152,19 @@ To send a message from a DBC file, give its name and the signal values. The ID, 
 ```sh
 canimal send --channel 1 --dbc vehicle.dbc --message Engine --set Rpm=3000 --set Mode=Run
 ```
+
+### Counter and checksum
+
+Many parts ignore a message when its counter does not count up or its checksum is wrong. From tool version 1.2.0, `send` can fill in both. Name the signals from the DBC file:
+
+```sh
+canimal send --channel 1 --dbc vehicle.dbc --message Torque --set Request=12.5 \
+  --counter Count --checksum Crc=crc8-j1850 --period 10
+```
+
+This sends the message every 10 ms until Ctrl-C. The counter starts at its `--set` value, or 0, and wraps at the signal's length. The checksum is `xor`, `sum`, `crc8-j1850` or `crc8-autosar` (polynomial 0x2F). It covers every byte of the message except its own, and its signal must be 8 bits on a byte boundary. `--data-id` adds the data ID of AUTOSAR E2E Profile 2 to `crc8-autosar`. Profile 1 is not supported.
+
+### Replay
 
 Replay a candump, ASC or BLF file on channel 1, at the recorded timing divided by `--speed`:
 
@@ -162,6 +203,17 @@ canimal expect --channel 1 --dbc vehicle.dbc --signal Speed '>' 10
 
 `--absent` succeeds when no matching frame arrives in time. `--send 123#11223344` sends a frame first and reports the time to the reply; that needs the channel in normal mode and is checked like `send`.
 
+### CANopen objects
+
+`canopen read` and `canopen write` read and write an object of a node over SDO. From tool version 1.2.0, the object can be a name from the device's EDS file as well as a number:
+
+```sh
+canimal canopen read --channel 1 5 "Error code" --eds drive.eds
+canimal canopen read --channel 1 5 0x603F
+```
+
+Here 5 is the node ID. A sub-object is `Parent.Child`, and upper and lower case do not matter. A name that is not in the file, or fits several objects, is refused with the closest names and their numbers, and nothing is sent. Unsigned values are shown in decimal and hex, such as `28961 (0x7121)`.
+
 ### Period of a periodic send
 
 `--period` sets the time between frames. This sends ID 0x123 every 10 ms, 3000 times:
@@ -182,13 +234,15 @@ The mean period was 10.0245 ms on macOS, 10.0068 ms in the Windows virtual machi
 
 ## MCP server
 
-`canimal mcp` runs an MCP server on standard input and output. An AI assistant that supports MCP can then use the adapter. Its 21 tools are `devices`, `name`, `status`, `stats`, `identify`, `health`, `setup`, `send`, `replay`, `obd`, `isotp_request`, `expect`, `capture`, `capture_start`, `stop`, `frames`, `summarize`, `decode`, `j1939_decode`, `diff` and `j1939_nodes`.
+`canimal mcp` runs an MCP server on standard input and output. An AI assistant that supports MCP can then use the adapter. Its 31 tools are `devices`, `name`, `status`, `stats`, `identify`, `health`, `setup`, `send`, `replay`, `obd`, `uds`, `isotp_request`, `canopen_monitor`, `canopen_nodes`, `canopen_sdo_read`, `canopen_sdo_write`, `canopen_nmt`, `expect`, `capture`, `capture_start`, `bridge_start`, `bridge_rules`, `bridge_stats`, `stop`, `frames`, `summarize`, `decode`, `j1939_decode`, `j1939_nodes`, `diff` and `find`.
 
 The tools take the same unit and channel as the command line and return the same data as `--json`. `capture` writes every frame to a file in `~/.local/share/canimal/captures` and returns the file's path, the counts and a per-ID summary of up to 50 IDs, not the frames. It needs the channel up in listen-only mode unless `normal` is set (then the adapter acknowledges frames), and runs for at most 60 seconds (default 10).
 
 For a longer capture, `capture_start` starts one in the background and returns a job id and the file's path. `frames` reads rows of the file while it is still being written (by default only when an ID's data changes). `stop` ends the job and returns the capture's result. `send` with `background` repeats a frame every `period_ms` until you call `stop` with its job id. `send` can also send a DBC message by name.
 
-The server can send frames. `--allow-send` limits what it may send, with the same values as `canimal send`. `--read-only` makes it refuse `send`, `obd`, `isotp_request`, `replay`, and `expect` with `send`. Even then, the `setup` tool can change bit rate, termination and listen-only (on Linux only if the rights are there), and `capture` with `normal` set acknowledges frames on the bus. `--max-rate` sets one frame rate cap (default 10000) for all its sends. Frames sent through the server go to the same send log.
+`decode` takes a time range (`from` and `to`, in seconds from the first frame). When a recording has more rows than fit in one answer, it keeps the lowest and the highest value of each time step, so a short dip or peak still shows, and says what it left out.
+
+The server can send frames. `--allow-send` limits what it may send, with the same values as `canimal send`. `--read-only` makes it refuse `send`, `obd`, `uds`, `isotp_request`, `canopen_sdo_read`, `canopen_sdo_write`, `canopen_nmt`, `replay`, `bridge_start`, and `expect` with `send`. Even then, the `setup` tool can change bit rate, termination and listen-only (on Linux only if the rights are there), and `capture` with `normal` set acknowledges frames on the bus. `--max-rate` sets one frame rate cap (default 10000) for all its sends. Frames sent through the server go to the same send log.
 
 On Linux, the `setup` tool never asks for a password. Without the rights, it returns the `sudo ip link` commands for you to run.
 
