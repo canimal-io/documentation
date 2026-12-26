@@ -76,7 +76,7 @@ for (const step of workflow.jobs.check.steps) assert.ok(!/deploy-pages|configure
 for (const job of Object.values(workflow.jobs)) for (const step of job.steps) if (step.uses) assert.match(step.uses, /@[a-f0-9]{40}$/);
 assert.equal(load('dist/404.html').querySelector('meta[name="robots"]')?.getAttribute('content'), 'noindex');
 const specs = load('dist/products/can_to_usb/can_to_usb_specs/index.html');
-assert.ok(text(specs, 'main').includes('< 42 μs'));
+assert.ok(text(specs, 'main').includes('Resolution: 1 μs'));
 assert.equal(text(specs, 'main a[href="https://canimal.io/products"]'), 'Canimal CAN-USB Transceiver');
 assert.equal(specs.querySelectorAll('a[href*="/product/canimal-can-usb"]').length, 0, 'No legacy product links');
 console.log('PASS: parsed workflow deployment isolation, action pins, 404 noindex and rendered specification text');

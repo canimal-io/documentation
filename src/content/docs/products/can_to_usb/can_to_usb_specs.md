@@ -66,7 +66,10 @@ slug: "products/can_to_usb/can_to_usb_specs"
 
 ### Timestamp Resolution
 
-- < 42 μs. Device timestamps are available from firmware 0.1.3: over Linux SocketCAN, and with the `canimal` tool over USB on macOS and Windows.
+- **Resolution:** 1 μs, on one clock for all three channels.
+- **Accuracy, received frames:** typically within 1 μs. With all channels busy, within 2 μs at 500 kbit/s and 1 Mbit/s, within 4 μs at 250 kbit/s, within 6 μs at 125 kbit/s, and within 4 μs for CAN FD at 500 kbit/s and 2 Mbit/s.
+- **Accuracy, sent frames:** typically within 1 μs, and within 25 μs with all channels busy.
+- Measured on channel 0 with firmware 1.2.1. The figures are per timestamp, with a fixed offset and the drift between the two clocks removed. The time between two frames can be off by up to twice as much. Device timestamps need firmware 0.1.4 or newer: over Linux SocketCAN (kernel 6.1 or newer), and with the `canimal` tool over USB on macOS and Windows.
 
 ###  Product Dimensions
 
