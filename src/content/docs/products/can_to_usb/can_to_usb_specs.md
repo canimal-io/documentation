@@ -64,7 +64,7 @@ slug: "products/can_to_usb/can_to_usb_specs"
 - 0 °C to 70 °C ambient
 - Industrial and extended enclosure options available upon request.
 
-### Timestamps
+### Timestamp Resolution
 
 - **Resolution:** 1 μs, on one clock for all three channels.
 - **Accuracy, received frames:** typically within 1 μs. With all channels busy, within 2 μs at 500 kbit/s and 1 Mbit/s, within 6 μs at 125 kbit/s, and within 4 μs for CAN FD at 500 kbit/s and 2 Mbit/s.
