@@ -143,7 +143,7 @@ It shows `not counted` when the unit does not report bus errors:
 
 - The firmware is older than 1.1.0.
 - On macOS and Windows, another `canimal` command, such as `capture`, opened the channel first.
-- On Linux, error reporting is off for the interface. To turn it on:
+- On Linux, error reporting is off for the interface. It needs kernel 6.2 or newer. To turn it on:
 
 ```sh
 sudo ip link set can0 down
@@ -189,7 +189,7 @@ Replay a candump, ASC or BLF file on channel 1, at the recorded timing divided b
 canimal replay capture.log --channel 1 --speed 1.0 --loop 1
 ```
 
-From tool version 1.2.1, a replay at `--speed 1` takes as long as the recording, also when frames are less than a millisecond apart. After a delay of up to 100 ms, late frames go out at once to catch up.
+From tool version 1.2.1, a replay at `--speed 1` takes as long as the recording, also when frames are less than a millisecond apart. After a delay of up to 100 ms, late frames go out at once to catch up. After a longer pause, the rest of the file goes out that much later.
 
 `replay` checks the whole file before it sends the first frame. A busy capture needs a higher `--max-rate` or a lower `--speed`. Remote and error frames are left out. To send only part of the file, use `--from` and `--to` (seconds from the file's first frame; `--from` is included, `--to` is not) and `--id` (an ID or a range, repeatable):
 
