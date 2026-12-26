@@ -12,7 +12,7 @@
     },
     "products/can_to_usb/can_to_usb_specs.md": {
       "sourceCommit": "626d753c7547944fee3af5c5696f358169bb87b4",
-      "bodySha256": "32f1086b3b9b476bc2dee980e71cf41dee6fab7724e957770f6b165740319a2d",
+      "bodySha256": "8851de814924290ea2f8d49fa028d56c1a2c855bc3c9890ad0f9d55232f64ac6",
       "legacyHeadingIds": [
         "canimal-can-usb-transceiver",
         "technical-specifications",
