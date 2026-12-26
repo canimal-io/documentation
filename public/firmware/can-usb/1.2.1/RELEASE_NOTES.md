@@ -6,7 +6,7 @@
 - `canimal send` with `--period` or `--count` catches up in the same way: after a short delay, late frames go out close together. `--max-rate` limits how many go out in any second, for `replay` too.
 - On Linux, `replay` and `send` wait up to 1 second when the transmit queue is full, instead of ending at once with an error.
 - `canimal health` finds bus errors on a listen-only channel and names the likely cause, such as a wrong bit rate or a missing ACK, without disturbing the bus. When there are many, it shows `bus errors` and exits with 1. When there are only a few, a line gives their number and type, and the exit code stays 0. When no frames arrived and there were few or no errors, it shows `no traffic`.
-- `health` still shows `not counted`, as in 1.2.0, when the unit does not report bus errors: with firmware older than 1.1.0; on macOS and Windows when another canimal command, such as `capture`, opened the channel first; and on Linux unless reporting is on for the interface. To turn it on: `sudo ip link set can0 down`, `sudo ip link set can0 type can berr-reporting on`, then `sudo ip link set can0 up`.
+- `health` still shows `not counted`, as in 1.2.0, when the unit does not report bus errors: with firmware older than 1.1.0; on macOS and Windows when another canimal command, such as `capture`, opened the channel first; and on Linux unless reporting is on for the interface, which needs kernel 6.2 or newer. To turn it on: `sudo ip link set can0 down`, `sudo ip link set can0 type can berr-reporting on`, then `sudo ip link set can0 up`.
 
 ### Firmware
 
