@@ -82,7 +82,7 @@ To use captures and live frames in Wireshark, cantools, PlotJuggler, SavvyCAN, p
 | `diff` | Compare a baseline capture with an action capture: which IDs, bytes and bits differ. |
 | `find` | Find the bits of a log that carry a value you know, from a CSV of time and value or from OBD-II answers in the same log. |
 | `j1939 decode`, `j1939 nodes` | Decode J1939 PGNs and SPNs, with the active faults (DM1) of each source, and list the claimed addresses and NAMEs. |
-| `health` | Watch error frames (warning, passive, bus-off, restart) with times and likely causes. Exits with 1 on a problem. A listen-only channel shows `not counted`, because the unit does not count errors in that mode. |
+| `health` | Watch error frames (warning, passive, bus-off, restart) with times and likely causes. Exits with 1 on a problem. From tool version 1.2.1 it also finds bus errors on a listen-only channel, see [Bus errors in listen-only mode](#bus-errors-in-listen-only-mode). |
 | `stats` | Show the device's TX queue depths, dropped RX frames and USB latency. `--clear` zeroes them and `--watch` repeats every second. |
 | `send` | Send CAN frames on one channel, by ID and data, or a DBC message by name (`--dbc`, `--message`, `--set`), with a [counter and a checksum](#counter-and-checksum) if the message has them. |
 | `replay` | Send the frames of a capture file on one channel, or part of it (`--from`, `--to`, `--id`). |
@@ -135,6 +135,22 @@ From tool version 1.0.0, `canimal setup --channel 1 --bitrate auto` finds the bi
 
 If no rate receives a frame, the old rate is put back and the command exits with 1 and a hint. A listen-only unit does not acknowledge frames, so it can't find a bus where the only other node is a single sender: that node gets no acknowledgement and its frames never complete. A bus with two or more other nodes works.
 
+## Bus errors in listen-only mode
+
+From tool version 1.2.1, `canimal health` counts bus errors on a listen-only channel and names the likely cause, such as a wrong bit rate or a missing ACK. It does not disturb the bus. When there are many, it shows `bus errors` and exits with 1. When there are only a few, a line gives their number and type, and the exit code stays 0. When no frames arrived and there were few or no errors, it shows `no traffic`.
+
+It shows `not counted` when the unit does not report bus errors:
+
+- The firmware is older than 1.1.0.
+- On macOS and Windows, another `canimal` command, such as `capture`, opened the channel first.
+- On Linux, error reporting is off for the interface. It needs kernel 6.2 or newer. To turn it on:
+
+```sh
+sudo ip link set can0 down
+sudo ip link set can0 type can berr-reporting on
+sudo ip link set can0 up
+```
+
 ## Sending
 
 `canimal send` and `canimal replay` check the frames before anything goes out. They refuse the whole send when the channel is down or listen-only, when a frame breaks the rules, or when the frame rate is above `--max-rate` (default 10000 frames per second). `--allow-send` limits what may go out, for example `can1:0x100-0x1FF`, `can1:0x123`, `can1` or `0x100-0x1FF`. Repeat it for several. A bare `--allow-send` allows anything. The MCP server applies the same checks. Every frame sent is added to the send log, `~/.local/state/canimal/send.log` (or under `$XDG_STATE_HOME`), as one JSON line with the time, unit, channel, ID, data and caller.
@@ -172,6 +188,8 @@ Replay a candump, ASC or BLF file on channel 1, at the recorded timing divided b
 ```sh
 canimal replay capture.log --channel 1 --speed 1.0 --loop 1
 ```
+
+From tool version 1.2.1, a replay at `--speed 1` takes as long as the recording, also when frames are less than a millisecond apart. After a delay of up to 100 ms, late frames go out at once to catch up. After a longer pause, the rest of the file goes out that much later.
 
 `replay` checks the whole file before it sends the first frame. A busy capture needs a higher `--max-rate` or a lower `--speed`. Remote and error frames are left out. To send only part of the file, use `--from` and `--to` (seconds from the file's first frame; `--from` is included, `--to` is not) and `--id` (an ID or a range, repeatable):
 
