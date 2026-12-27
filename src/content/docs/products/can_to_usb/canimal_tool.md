@@ -1,11 +1,11 @@
 ---
 title: canimal command-line tool and MCP server
-description: Use the canimal tool to find the CAN-USB, set bit rates and termination, capture, decode, send and update firmware, and connect an AI assistant over MCP.
+description: Use the canimal tool to find the CAN-USB, set bit rates and termination, capture, decode, send, test parts and update firmware, and connect an AI assistant over MCP.
 slug: "products/can_to_usb/canimal_tool"
 ---
 ## What it is
 
-`canimal` is one file. It needs no install and no Python. It finds the CAN-USB, shows its status, sets bit rate and termination, captures and decodes frames, sends frames, and updates the firmware. It also includes an MCP server, so an AI assistant can use the adapter.
+`canimal` is one file. It needs no install and no Python. It finds the CAN-USB, shows its status, sets bit rate and termination, captures and decodes frames, sends frames, tests parts, and updates the firmware. It also includes an MCP server, so an AI assistant can use the adapter.
 
 It runs on Linux (x86-64 and arm64), macOS (Apple silicon and Intel) and Windows (x64). The Linux files are static, so they run on any distribution.
 
@@ -84,11 +84,12 @@ To use captures and live frames in Wireshark, cantools, PlotJuggler, SavvyCAN, p
 | `j1939 decode`, `j1939 nodes` | Decode J1939 PGNs and SPNs, with the active faults (DM1) of each source, and list the claimed addresses and NAMEs. |
 | `health` | Watch error frames (warning, passive, bus-off, restart) with times and likely causes. Exits with 1 on a problem. From tool version 1.2.1 it also finds bus errors on a listen-only channel, see [Bus errors in listen-only mode](#bus-errors-in-listen-only-mode). |
 | `stats` | Show the device's TX queue depths, dropped RX frames and USB latency. `--clear` zeroes them and `--watch` repeats every second. |
-| `send` | Send CAN frames on one channel, by ID and data, or a DBC message by name (`--dbc`, `--message`, `--set`), with a [counter and a checksum](#counter-and-checksum) if the message has them. |
+| `send` | Send CAN frames on one channel, by ID and data, or a DBC message by name (`--dbc`, `--message`, `--set`), with a [counter and a checksum](#counter-and-checksum) if the message has them. `--file` sends [all the messages of a car or machine](#all-the-messages-of-a-car-or-machine). |
 | `replay` | Send the frames of a capture file on one channel, or part of it (`--from`, `--to`, `--id`). |
-| `expect` | Wait for a frame, data bytes or a DBC signal value on one channel. Exits 0 when seen and 1 on timeout. |
+| `expect` | [Wait for a frame, data bytes or a DBC signal value](#wait-for-a-frame-or-a-value) on one channel. Exits 0 when seen and 1 on timeout. |
+| `test` | Run a test file against a part: steps with limits, `PASS` or `FAIL`, and a report. See [Test a part with canimal](/products/can_to_usb/canimal_test/). |
 | `isotp` | Send one ISO-TP request and print the reply. `--scan` lists the ECUs that answer. |
-| `uds` | Read an ECU over UDS: `session`, `did` (VIN, software versions or any DID), `dtc`, and `scan` for ECUs. It does not write. |
+| `uds` | Read an ECU over UDS: `session`, `did` (VIN, software versions or any DID), `dtc`, and `scan` for ECUs. [Change it](#uds-write-clear-faults-run-a-routine-reset) with `write`, `clear`, `routine` and `reset`. |
 | `obd` | Read live data, trouble codes and the VIN over OBD-II. |
 | `canopen` | Watch a CANopen bus (`monitor`), list nodes, [read and write objects](#canopen-objects), and send NMT commands. |
 | `bridge` | Forward frames both ways between two channels, and drop or change the ones you name. |
@@ -105,6 +106,14 @@ canimal capture --channel truck:1 --channel bench:0 --duration 60
 
 `canimal capture --channel 1 --wireshark` starts Wireshark and shows the frames live. It looks for Wireshark on the `PATH` and in its normal install folder on macOS and Windows, so a standard install works without changes. If you stop `canimal` with Ctrl-C, Wireshark stays open with what was captured.
 
+From tool version 1.3.0, `capture` says after its summary when the CAN-USB itself lost received frames:
+
+```text
+canimal: truck:1 reported 2 times that it lost received frames
+```
+
+One report can stand for several lost frames. The CAN-USB reports a loss with the next frame it receives on that channel, so there is no report if no frame follows. With `--json` the number of reports is `overflow_reports`. Each report is also an error frame in the log, on macOS and Windows as on Linux, and `canimal bridge` counts it in `LOST`.
+
 ## Capture around a fault
 
 From tool version 1.2.0, `capture` can wait for a fault and save only what happened around it: by default the 30 seconds before it and the 5 seconds after it.
@@ -119,8 +128,8 @@ Each fault gets its own file, with the local time in the name, such as `fault-20
 | --- | --- |
 | `--trigger-id` | Trigger on a frame with this ID. |
 | `--trigger-data` | Trigger on these data bytes, written as for `expect --data`. |
-| `--trigger-signal` | Trigger on a signal value. Needs `--dbc`. |
-| `--trigger-error` | Trigger on an error frame. |
+| `--trigger-signal` | Trigger on a signal value, compared as for `expect --signal`. Needs `--dbc`. |
+| `--trigger-error` | Trigger on an error frame. From tool version 1.3.0 that includes a report of lost frames on macOS and Windows, as on Linux. |
 | `--before`, `--after` | Seconds to keep from before and after the trigger. |
 
 - `--trigger-id`, `--trigger-data` and `--trigger-signal` must all match the same frame if you give more than one.
@@ -181,6 +190,48 @@ canimal send --channel 1 --dbc vehicle.dbc --message Torque --set Request=12.5 \
 
 This sends the message every 10 ms until Ctrl-C. The counter starts at its `--set` value, or 0, and wraps at the signal's length. The checksum is `xor`, `sum`, `crc8-j1850` or `crc8-autosar` (polynomial 0x2F). It covers every byte of the message except its own, and its signal must be 8 bits on a byte boundary. `--data-id HEX` adds the data ID of AUTOSAR E2E Profile 2 to `crc8-autosar`: 1 byte, or the profile's list of 16 bytes with a 4-bit counter. Profile 1 is not supported.
 
+### All the messages of a car or machine
+
+A part on a bench often does nothing until it hears the messages the rest of the car or machine sends. From tool version 1.3.0, you can write those messages in a text file and send them all with one command:
+
+```sh
+canimal send --channel 0 --file machine.txt
+```
+
+Each message goes out at its own period until Ctrl-C. An example of `machine.txt`:
+
+```text
+# What the part hears from the rest of the car
+--dbc car.dbc --message EngineData --set Rpm=3000 --set CoolantTemp=90 --counter Cnt --checksum Crc=crc8-j1850 --period 5
+--dbc car.dbc --message VehicleSpeed --set Speed=50 --period 10
+--dbc car.dbc --message Ignition --set "Key=On" --period 100
+
+# Messages without a DBC file
+--id 0x110 --data 1122334455667788 --period 10
+--id 0x18FEF100 --data 00FFFFFFFFFFFFFF --period 100
+```
+
+At the end it prints one line per message, with the number of frames and the last one:
+
+```text
+sent 5997  500100C5103211D7:0  100  AC 0C E0 2E 82 00 00 00  every 5 ms  EngineData
+sent 2999  500100C5103211D7:0  200  88 13 00 00  every 10 ms  VehicleSpeed
+```
+
+- Each line has the options of `canimal send`. `#` starts a comment. Put a value with spaces in double quotes, such as `--set "Mode=Cold start"`.
+- The path of a DBC file in a line is relative to the text file.
+- `--channel` and `--dbc` on the command line are for the lines that do not give their own. A line can use another channel (`--channel 1`) or another unit (`--channel truck:1`).
+- A line with `--count 5` stops after five frames. A line with no `--period` and no `--count` sends one frame.
+- `--allow-send`, `--max-rate` and `--json` go on the command line, not in the file. `--max-rate` is for all messages together.
+- If the messages need more than the bus can carry, all of them slow down. There is no warning.
+- If nobody acknowledges the frames on one channel, the messages on the other channels wait too, for up to about a second. Then the command ends with an error.
+
+The whole file is checked before anything is sent. A mistake is shown with its line, and the exit code is 2:
+
+```text
+canimal: machine.txt:4: Key: 'Running' is not a number or one of its named values: Off, Accessory, On, Crank
+```
+
 ### Replay
 
 Replay a candump, ASC or BLF file on channel 1, at the recorded timing divided by `--speed`:
@@ -197,7 +248,7 @@ From tool version 1.2.1, a replay at `--speed 1` takes as long as the recording,
 canimal replay capture.log --channel 1 --from 5 --to 10 --id 0x100-0x1FF
 ```
 
-### OBD-II, ISO-TP and waiting for a frame
+### OBD-II and ISO-TP
 
 `obd` has three actions: `pids` (live data), `dtc` (stored trouble codes) and `vin`.
 
@@ -215,14 +266,67 @@ canimal isotp --channel 1 --tx 0x7E0 --rx 0x7E8 22F190 --allow-send can1:0x7E0
 
 IDs above 0x7FF are 29-bit. `--pad` fills every frame to 8 bytes with 0xCC, and `--timeout` sets the seconds to wait for each frame of the reply (default 1). `--scan` sends `10 01` to 0x7E0 to 0x7E7 and to 0x18DAxxF1 for every xx, and lists who answers.
 
+### UDS: write, clear faults, run a routine, reset
+
+From tool version 1.3.0, `canimal uds` can also change a part. This was tested with a simulated part, not yet with a real ECU.
+
+```sh
+# Write a serial number, then read it back
+canimal uds write --channel 0 --tx 0x7E0 --rx 0x7E8 --did F18C --text SN-000042
+canimal uds did --channel 0 --tx 0x7E0 --rx 0x7E8 --did F18C
+
+# Clear all stored faults
+canimal uds clear --channel 0 --tx 0x7E0 --rx 0x7E8
+
+# Start a self-test, then read its result
+canimal uds routine --channel 0 --tx 0x7E0 --rx 0x7E8 --routine 0203 --action start
+canimal uds routine --channel 0 --tx 0x7E0 --rx 0x7E8 --routine 0203 --action result
+
+# Reset the part
+canimal uds reset --channel 0 --tx 0x7E0 --rx 0x7E8
+```
+
+| Command | Service | Options |
+| --- | --- | --- |
+| `write` | 2E | `--did`, and the value as `--data` (hex) or `--text`. |
+| `clear` | 14 | `--group` (hex, default FFFFFF: all). |
+| `routine` | 31 | `--routine` (hex), `--action` `start`, `stop` or `result`, and `--data` (hex) if the routine needs it. |
+| `reset` | 11 | `--type` (hex): 01 hard reset (default), 02 key off and on, 03 soft reset. |
+
+If the part refuses, the command shows the code and its name, such as `33 securityAccessDenied`, and exits with 1. Each request is sent once and never repeated. If no answer comes, the part may still have done it.
+
+Many parts accept these commands only in another session or after security access. Give both in the same command, because a part goes back to its default session about 5 seconds after the last request:
+
+```sh
+canimal uds write --channel 0 --tx 0x7E0 --rx 0x7E8 --did F18C --text SN-000042 \
+  --session 03 --key-program ./key.sh
+```
+
+| Option | What it does |
+| --- | --- |
+| `--session` | Start this session first (hex). |
+| `--key` | Unlock the part with this key (hex). |
+| `--key-program` | Unlock the part with the key your own program calculates. |
+| `--security-level` | The level to unlock (hex, odd, default 01). |
+
+- `canimal` runs your program with the level and the seed in hex, such as `./key.sh 01 11223344`. The program prints the key in hex, within 4 seconds. On Windows it has to be an `.exe` or `.bat` file.
+- The send log records every frame, so it holds the seed and the key. It also holds the command line, with the value of `--key`.
+
+### Wait for a frame or a value
+
 `expect` waits on one channel for a frame with a given `--id`, `--data` bytes (`11:..:33`, where `..` is any byte; add `|mask` to compare only some bits) or a DBC signal value:
 
 ```sh
 canimal expect --channel 1 --id 0x123 --timeout 2
 canimal expect --channel 1 --dbc vehicle.dbc --signal Speed '>' 10
+canimal expect --channel 1 --dbc vehicle.dbc --signal Voltage --min 4.9 --max 5.1
 ```
 
-`--absent` succeeds when no matching frame arrives in time. `--send 123#11223344` sends a frame first and reports the time to the reply; that needs the channel in normal mode and is checked like `send`.
+`--min` and `--max` need tool version 1.3.0. You can give one or both, and a value equal to a limit matches.
+
+A value with a name in the DBC file goes by its name or its number: `--signal Fault '==' Overheated` or `--signal Fault '==' 1`. A name the signal does not have is refused. A value with a name never matches `--min`, `--max`, `>`, `>=`, `<` or `<=`, and NaN and infinity never match anything. Version 1.2.1 and older did not match the number of a named value, so `'!=' 1` passed while the fault was set. If a check script does this, update the tool.
+
+`--absent` succeeds when no matching frame arrives in time. With a signal, from tool version 1.3.0, it also fails when the message is too short or not readable, when the value is NaN or infinity, and when the number of a named value is inside the limit. `--send 123#11223344` sends a frame first and reports the time to the reply; that needs the channel in normal mode and is checked like `send`.
 
 ### CANopen objects
 
@@ -259,7 +363,9 @@ The mean period was 10.0245 ms on macOS, 10.0068 ms in the Windows virtual machi
 
 The tools take the same unit and channel as the command line and return the same data as `--json`. `capture` writes every frame to a file in `~/.local/share/canimal/captures` and returns the file's path, the counts and a per-ID summary of up to 50 IDs, not the frames. It needs the channel up in listen-only mode unless `normal` is set (then the adapter acknowledges frames), and runs for at most 60 seconds (default 10).
 
-For a longer capture, `capture_start` starts one in the background and returns a job id and the file's path. `frames` reads rows of the file while it is still being written (by default only when an ID's data changes). `stop` ends the job and returns the capture's result. `send` with `background` repeats a frame every `period_ms` until you call `stop` with its job id. `send` can also send a DBC message by name.
+For a longer capture, `capture_start` starts one in the background and returns a job id and the file's path. `frames` reads rows of the file while it is still being written (by default only when an ID's data changes). `stop` ends the job and returns the capture's result. `send` with `background` repeats a frame every `period_ms` until you call `stop` with its job id. `send` can also send a DBC message by name. It does not take a file, and there is no tool for `canimal test`.
+
+From tool version 1.3.0, `uds` can also `write`, `clear`, run a `routine` and `reset`, with a session and a key. It does not run a key program. `expect` has no `min` and `max`; use `op` with `>=` or `<=`. `capture` returns `overflow_reports`, the number of times the CAN-USB reported lost frames.
 
 `decode` takes a time range (`from` and `to`, in seconds from the first frame). When a recording has more rows than fit in one answer, it keeps the lowest and the highest value of each time step, so a short dip or peak still shows, and says what it left out.
 
