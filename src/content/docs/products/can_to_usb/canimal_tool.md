@@ -162,7 +162,7 @@ sudo ip link set can0 up
 
 ## Sending
 
-`canimal send` and `canimal replay` check the frames before anything goes out. They refuse the whole send when the channel is down or listen-only, when a frame breaks the rules, or when the frame rate is above `--max-rate` (default 10000 frames per second). `--allow-send` limits what may go out, for example `can1:0x100-0x1FF`, `can1:0x123`, `can1` or `0x100-0x1FF`. Repeat it for several. A bare `--allow-send` allows anything. The MCP server applies the same checks. Every frame sent is added to the send log, `~/.local/state/canimal/send.log` (or under `$XDG_STATE_HOME`), as one JSON line with the time, unit, channel, ID, data and caller.
+`canimal send` and `canimal replay` check the frames before anything goes out. They refuse the whole send when the channel is down or listen-only, when a frame breaks the rules, or when the frame rate is above `--max-rate` (default 10000 frames per second). `--allow-send` limits what may go out, for example `can1:0x100-0x1FF`, `can1:0x123`, `can1` or `0x100-0x1FF`. Repeat it for several. A bare `--allow-send` allows anything. The MCP server applies the same checks. Every frame sent is added to the send log, `~/.local/state/canimal/send.log` (or under `$XDG_STATE_HOME`), as one JSON line with the time, unit, channel, ID, data and caller. A send that repeats until it is stopped gets one line at the start and one at the end, with the count.
 
 Sending needs the channel in normal mode. The setup above left channel 1 listen-only, so switch it first:
 
@@ -214,8 +214,11 @@ Each message goes out at its own period until Ctrl-C. An example of `machine.txt
 At the end it prints one line per message, with the number of frames and the last one:
 
 ```text
-sent 5997  500100C5103211D7:0  100  AC 0C E0 2E 82 00 00 00  every 5 ms  EngineData
-sent 2999  500100C5103211D7:0  200  88 13 00 00  every 10 ms  VehicleSpeed
+sent 5995  500100C5103211D7:0  100  7F 0A E0 2E 82 00 00 00  every 5 ms  EngineData
+sent 2998  500100C5103211D7:0  200  88 13 00 00  every 10 ms  VehicleSpeed
+sent 300  500100C5103211D7:0  300  02 00  every 100 ms  Ignition
+sent 2998  500100C5103211D7:0  110  11 22 33 44 55 66 77 88  every 10 ms
+sent 300  500100C5103211D7:0  18FEF100  00 FF FF FF FF FF FF FF  every 100 ms
 ```
 
 - Each line has the options of `canimal send`. `#` starts a comment. Put a value with spaces in double quotes, such as `--set "Mode=Cold start"`.
@@ -310,7 +313,7 @@ canimal uds write --channel 0 --tx 0x7E0 --rx 0x7E8 --did F18C --text SN-000042 
 | `--security-level` | The level to unlock (hex, odd, default 01). |
 
 - `canimal` runs your program with the level and the seed in hex, such as `./key.sh 01 11223344`. The program prints the key in hex, within 4 seconds. On Windows it has to be an `.exe` or `.bat` file.
-- The send log records every frame, so it holds the seed and the key. It also holds the command line, with the value of `--key`.
+- The send log holds the frames `canimal` sends, so it holds the key. It also holds the command line, with the value of `--key`. The seed comes from the part and is not in it.
 
 ### Wait for a frame or a value
 
@@ -324,7 +327,12 @@ canimal expect --channel 1 --dbc vehicle.dbc --signal Voltage --min 4.9 --max 5.
 
 `--min` and `--max` need tool version 1.3.0. You can give one or both, and a value equal to a limit matches.
 
-A value with a name in the DBC file goes by its name or its number: `--signal Fault '==' Overheated` or `--signal Fault '==' 1`. A name the signal does not have is refused. A value with a name never matches `--min`, `--max`, `>`, `>=`, `<` or `<=`, and NaN and infinity never match anything. Version 1.2.1 and older did not match the number of a named value, so `'!=' 1` passed while the fault was set. If a check script does this, update the tool.
+A value with a name in the DBC file goes by its name or its number: `--signal Fault '==' Overheated` or `--signal Fault '==' 1`. A name the signal does not have is refused. A value with a name never matches `--min`, `--max`, `>`, `>=`, `<` or `<=`, and NaN and infinity never match anything. If a script checks parts with `expect`, update the tool. Version 1.2.1 and older could pass a bad part in four ways:
+
+- `'!=' 1` passed while the fault was set, when 1 has a name in the DBC file.
+- `'!='` with a misspelled name always passed.
+- NaN passed `>` and `!=`.
+- A number with 10 or more digits passed when only its last digits were wrong.
 
 `--absent` succeeds when no matching frame arrives in time. With a signal, from tool version 1.3.0, it also fails when the message is too short or not readable, when the value is NaN or infinity, and when the number of a named value is inside the limit. `--send 123#11223344` sends a frame first and reports the time to the reply; that needs the channel in normal mode and is checked like `send`.
 

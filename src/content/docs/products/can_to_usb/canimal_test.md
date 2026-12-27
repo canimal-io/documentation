@@ -23,8 +23,10 @@ A test file has one step per line. This one, `part.txt`, tests a sensor board th
 
 Wake: send --message Wake --set On=1 --period 100          # goes on until the test ends
 "Supply voltage": expect --signal Voltage --min 4.9 --max 5.1 --timeout 2
+"Not too low": expect --signal Voltage < 4.9 --absent --timeout 1
+"Not too high": expect --signal Voltage > 5.1 --absent --timeout 1
 "No fault": expect --signal Fault == OK --timeout 2
-"No fault later": expect --signal Fault == 1 --absent --timeout 0.5
+"No fault later": expect --signal Fault != OK --absent --timeout 0.5
 Ready: expect --signal Ready == 1 --timeout 2
 "Reply to a request": expect --id 0x201 --data 11:..:33 --send 101#01 --timeout 1
 "No fault frame": expect --id 0x7FF --absent --timeout 1
@@ -65,29 +67,33 @@ A good part:
 ```text
 $ canimal test part.txt --channel 0 --dbc part.dbc --serial SN-000042 --report SN-000042.json
 #  STEP                VALUE         LIMITS          RESULT  TIME
-1  Wake                sent 16                       pass    3.4 ms
-2  Supply voltage      5.02 V        4.9 to 5.1      pass    17.9 ms
-3  No fault            OK            == OK           pass    0.0 ms
-4  No fault later      OK            absent: == 1    pass    504.9 ms
-5  Ready               1             == 1            pass    0.0 ms
-6  Reply to a request  201 11 22 33  0x201 11:..:33  pass    29.3 ms
-7  No fault frame      no frame      absent: 0x7FF   pass    1022.6 ms
-PASS  SN-000042  7 passed, 0 failed
+1  Wake                sent 37                       pass    1.9 ms
+2  Supply voltage      5.02 V        4.9 to 5.1      pass    12.7 ms
+3  Not too low         5.02 V        absent: < 4.9   pass    1028.8 ms
+4  Not too high        5.02 V        absent: > 5.1   pass    1046.9 ms
+5  No fault            OK            == OK           pass    0.0 ms
+6  No fault later      OK            absent: != OK   pass    545.0 ms
+7  Ready               1             == 1            pass    0.0 ms
+8  Reply to a request  201 11 22 33  0x201 11:..:33  pass    22.7 ms
+9  No fault frame      no frame      absent: 0x7FF   pass    1026.5 ms
+PASS  SN-000042  9 passed, 0 failed
 ```
 
-A part whose voltage is too high. The other steps still run:
+A part whose voltage is too high. Two steps fail, and the other steps still run:
 
 ```text
 $ canimal test part.txt --channel 0 --dbc part.dbc --serial SN-000043 --report SN-000043.json
 #  STEP                VALUE         LIMITS          RESULT  TIME
-1  Wake                sent 36                       pass    2.5 ms
-2  Supply voltage      5.63 V        4.9 to 5.1      FAIL    2017.7 ms
-3  No fault            OK            == OK           pass    0.0 ms
-4  No fault later      OK            absent: == 1    pass    513.0 ms
-5  Ready               1             == 1            pass    0.0 ms
-6  Reply to a request  201 11 22 33  0x201 11:..:33  pass    29.7 ms
-7  No fault frame      no frame      absent: 0x7FF   pass    1023.3 ms
-FAIL  SN-000043  6 passed, 1 failed
+1  Wake                sent 47                       pass    1.5 ms
+2  Supply voltage      5.63 V        4.9 to 5.1      FAIL    2029.2 ms
+3  Not too low         5.63 V        absent: < 4.9   pass    1012.6 ms
+4  Not too high        5.63 V        absent: > 5.1   FAIL    0.0 ms
+5  No fault            OK            == OK           pass    0.0 ms
+6  No fault later      OK            absent: != OK   pass    543.0 ms
+7  Ready               1             == 1            pass    0.0 ms
+8  Reply to a request  201 11 22 33  0x201 11:..:33  pass    26.8 ms
+9  No fault frame      no frame      absent: 0x7FF   pass    1029.4 ms
+FAIL  SN-000043  7 passed, 2 failed
 ```
 
 A step that fails shows the last value received, or `no frame`.
@@ -114,11 +120,13 @@ A part that sends nothing is a failed part: its steps show `no frame` and the ex
 
 ## Rules to know
 
-**Check for a fault with `Fault == OK`.** It fails when no frame comes. An `--absent` step passes when the part never sends the message, so a test with only `--absent` steps passes a dead part.
+**One good frame is enough.** `expect --signal Voltage --min 4.9 --max 5.1` passes on the first frame inside the limits, also when the next one is 9 V. To check that a value stays inside, add two `--absent` steps, as in the example.
+
+**Check for a fault with two steps.** `Fault == OK` fails when no frame comes, but passes on the first `OK`. `Fault != OK --absent` after it fails on any other value, also one without a name. An `--absent` step alone passes when the part never sends the message, so a test with only `--absent` steps passes a dead part.
 
 **Where a step starts to look.** `expect` looks at everything received since the last `send` started or the last `wait` ended, and passes on the first match. Put a `wait` in front when the part needs time to settle.
 
-**Steps for the same signal go through its frames in order.** `Lamp == 1`, `Lamp == 0`, `Lamp == 1` passes only when the lamp blinks. An `--absent` step is different: it looks at all the frames again, also those before the last step. To check that a part becomes ready and stays ready, put `wait 0` before the last step:
+**Steps for the same signal go through its frames in order.** `Lamp == 1`, `Lamp == 0`, `Lamp == 1` passes only when the lamp blinks. Write `--id` in all of these steps or in none: steps with it and steps without it are counted apart. An `--absent` step is different: it looks at all the frames again, also those before the last step. To check that a part becomes ready and stays ready, put `wait 0` before the last step:
 
 ```text
 expect --signal Ready == 0
@@ -133,19 +141,19 @@ Without `wait 0`, the last step finds the zeros from before the 1 and fails.
 
 **One message per signal.** If several messages in the DBC file have the signal, add `--id`, or the file is refused.
 
-**An ID alone matches more.** `--id 0x123` without a signal or data also matches a 29-bit frame with ID 0x123, and a remote frame.
+**An ID matches both kinds.** `--id 0x123` without a signal also matches a 29-bit frame with ID 0x123, also with `--data`. Without `--data` it matches a remote frame too.
 
 **`--absent` with a signal** also fails on a message that is too short or not readable.
 
 ## The report
 
-`--report FILE` writes the result as JSON. `--json` prints the same instead of the table. This is the report of the bad part, with one of its seven steps:
+`--report FILE` writes the result as JSON. `--json` prints the same instead of the table. This is the report of the bad part, with one of its nine steps:
 
 ```json
 {
   "file": "part.txt",
   "serial": "SN-000043",
-  "start_time": "2026-12-27T12:46:07-06:00",
+  "start_time": "2026-12-27T17:07:43-06:00",
   "canimal_version": "1.3.0",
   "units": [
     { "serial": "500100C5103211D7", "firmware": "1.2.1" }
@@ -166,11 +174,11 @@ Without `wait 0`, the last step finds the zeros from before the 1 and fails.
       "frame": { "id": 512, "extended": false, "data": "330201" },
       "sent": null,
       "passed": false,
-      "elapsed_ms": 2017.7
+      "elapsed_ms": 2029.2
     }
   ],
-  "passed": 6,
-  "failed": 1,
+  "passed": 7,
+  "failed": 2,
   "not_run": 0,
   "result": "FAIL",
   "error": null
