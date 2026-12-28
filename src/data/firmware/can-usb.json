@@ -240,6 +240,50 @@
           }
         ]
       }
+    },
+    {
+      "version": "1.3.0",
+      "channel": "stable",
+      "date": "2026-12-28",
+      "file": "/firmware/can-usb/1.3.0/canimal-can-usb-1.3.0.signed.bin",
+      "size": 80645,
+      "sha256": "97255dfa978d34893e6ea7e8cb25e2ffbed29f5238582b4ba4f7b41e13d67d44",
+      "hw_revisions": [
+        "A"
+      ],
+      "min_bootloader": "2.1.0",
+      "notes": "/firmware/can-usb/1.3.0/RELEASE_NOTES.md",
+      "canimal": {
+        "file": "/firmware/can-usb/1.3.0/canimal-linux-x86_64",
+        "size": 6676168,
+        "sha256": "225d473c29104eb5727531f0ffc4398490b8d9057605ef6e9bdcc9f5fdc305a9",
+        "others": [
+          {
+            "platform": "linux-arm64",
+            "file": "/firmware/can-usb/1.3.0/canimal-linux-arm64",
+            "size": 5589744,
+            "sha256": "2150510ecfc97d2e740dd75050c9a76b0cb3c20f4208e6bd595b4a5125c582cc"
+          },
+          {
+            "platform": "macos-arm64",
+            "file": "/firmware/can-usb/1.3.0/canimal-macos-arm64",
+            "size": 5455600,
+            "sha256": "0d13e6c764d6ae9e5c9b6ec226c5371a402beb1d83d308c9ee95ab0eaf97cf45"
+          },
+          {
+            "platform": "macos-x86_64",
+            "file": "/firmware/can-usb/1.3.0/canimal-macos-x86_64",
+            "size": 6214896,
+            "sha256": "b4e2b3722c7654ab815656c4384b283cbec6615846800a27205ba2847e906df5"
+          },
+          {
+            "platform": "windows-x86_64",
+            "file": "/firmware/can-usb/1.3.0/canimal-windows-x86_64.exe",
+            "size": 10269184,
+            "sha256": "7763589308f9ba904fef3b97079fa2f333eb9901335a99333eb9b3734a0da080"
+          }
+        ]
+      }
     }
   ]
 }
