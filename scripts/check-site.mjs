@@ -57,6 +57,8 @@ const guide = read(guideFile);
 assert.ok(!text(load(guideFile), 'pre').includes('termination on'));
 assert.ok(guide.includes('termination 120') && guide.includes('termination 0'));
 assert.ok(existsSync('dist/404.html'));
+for (const route of ['products', 'products/can_to_usb']) assert.ok(read(`dist/${route}/index.html`).includes('url=/#can-usb'));
+assert.ok(ids(load('dist/index.html')).has('can-usb'));
 assert.ok(existsSync('dist/pagefind/pagefind.js'));
 console.log(`PASS: preserved prose/assets, 4 routes, CNAME/canonicals, landmarks, ${checked} internal links/assets/anchors, 404, local search`);
 
