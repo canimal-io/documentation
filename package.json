@@ -25,7 +25,7 @@
     "@astrojs/markdown-satteri": "0.4.10",
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.2",
-    "js-yaml": "4.3.2",
+    "js-yaml": "5.6.1",
     "jsdom": "31.3.0"
   },
   "overrides": {
