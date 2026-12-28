@@ -13,6 +13,8 @@ function outDir() {
 export default defineConfig({
   site: 'https://docs.canimal.io',
   trailingSlash: 'always',
+  // Addresses people get by shortening a link. The overview lists every CAN-USB page.
+  redirects: { '/products': '/#can-usb', '/products/can_to_usb': '/#can-usb' },
   // Only the fixture browser builds set this; the real site always builds to dist/.
   outDir: outDir(),
   integrations: [starlight({
