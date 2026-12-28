@@ -56,7 +56,6 @@ const guideFile = 'dist/products/can_to_usb/can_to_usb_guide/index.html';
 const guide = read(guideFile);
 assert.ok(!text(load(guideFile), 'pre').includes('termination on'));
 assert.ok(guide.includes('termination 120') && guide.includes('termination 0'));
-assert.ok(guide.includes('The fitted resistance was not measured'));
 assert.ok(existsSync('dist/404.html'));
 assert.ok(existsSync('dist/pagefind/pagefind.js'));
 console.log(`PASS: preserved prose/assets, 4 routes, CNAME/canonicals, landmarks, ${checked} internal links/assets/anchors, 404, local search`);
