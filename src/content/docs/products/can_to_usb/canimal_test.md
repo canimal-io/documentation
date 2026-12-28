@@ -5,7 +5,7 @@ slug: "products/can_to_usb/canimal_test"
 ---
 ## What it does
 
-`canimal test` runs a test file against a part, for example at the end of a production line. It shows the measured value and the limits of every step, says `PASS` or `FAIL`, and writes a report for each serial number. It needs tool version 1.3.0 or later. The [canimal tool](/products/can_to_usb/canimal_tool/) page has the download and the other commands.
+`canimal test` runs a test file against a part, for example at the end of a production line. It shows the measured value and the limits of every step, says `PASS` or `FAIL`, and with `--report` writes a report for each part. It needs tool version 1.3.0 or later. The [canimal tool](/products/can_to_usb/canimal_tool/) page has the download and the other commands.
 
 The channel has to be up. Use normal mode if the test sends anything, or if the CAN-USB is the only other node on the bus:
 
@@ -104,14 +104,14 @@ A step that fails shows the last value received, or `no frame`.
 | --- | --- | --- |
 | 0 | `PASS` | All steps passed. |
 | 1 | `FAIL` | A step failed. |
-| 2 | | A mistake in the test file or the arguments, or a channel that is down. Nothing was sent. |
+| 2 | | A mistake in the test file or the options, a channel that is down, or a send on a listen-only channel. Nothing was sent. |
 | 4 | `ERROR` | The test could not finish. |
 | 130 | `ERROR` | Stopped with Ctrl-C. |
 
 `ERROR` is no result for the part. Check the setup and test the part again. Exit code 4 means one of these:
 
-- The CAN-USB is not attached or was unplugged.
-- The channel went bus-off.
+- The CAN-USB is not attached or was unplugged, the unit or channel does not exist, or several units are attached and none is named.
+- The channel went bus-off or down.
 - No node acknowledged a frame the test sent.
 - Received frames were lost.
 - The report could not be written at the end.
@@ -137,13 +137,13 @@ expect --signal Ready == 0 --absent --timeout 1
 
 Without `wait 0`, the last step finds the zeros from before the 1 and fails.
 
-**Named values.** `Fault == Overheated` and `Fault == 1` are the same check. A name the DBC file does not have is refused. A value with a name never passes `--min`, `--max`, `>`, `>=`, `<` or `<=`: a part that sends `No sensor` for its temperature does not pass `--min 20`.
+**Named values.** `Fault == Overheated` and `Fault == 1` are the same check. A name the DBC file does not have is refused. Without `--absent`, a value with a name never passes `--min`, `--max`, `>`, `>=`, `<` or `<=`: a part that sends `No sensor` for its temperature does not pass `--min 20`.
 
 **One message per signal.** If several messages in the DBC file have the signal, add `--id`, or the file is refused.
 
 **An ID matches both kinds.** `--id 0x123` without a signal also matches a 29-bit frame with ID 0x123, also with `--data`. Without `--data` it matches a remote frame too.
 
-**`--absent` with a signal** also fails on a message that is too short or not readable.
+**`--absent` with a signal** also fails on a message that is too short or not readable, on NaN or infinity, and on a named value whose number is inside the limit.
 
 ## The report
 
