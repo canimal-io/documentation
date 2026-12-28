@@ -3,7 +3,7 @@ title: Videos
 description: Recordings, files and licenses used in the Canimal videos.
 ---
 
-The car data in our videos comes from recorded drives, played back or read from a file. We did not record these drives.
+The car and tractor data in our videos comes from recordings, played back or read from a file. We did not make these recordings. Parts of them are shown, and the values are decoded with `canimal`. A machine that we simulated is called simulated in the video.
 
 ## Sources
 
@@ -11,10 +11,13 @@ The car data in our videos comes from recorded drives, played back or read from 
 |---|---|---|
 | CAN recordings of the drives | [commaCarSegments](https://huggingface.co/datasets/commaai/commaCarSegments) by comma.ai | MIT |
 | DBC files for those cars | [opendbc](https://github.com/commaai/opendbc) by comma.ai | MIT |
+| Recording of the tractor | [Passive SAE J1939 / ISOBUS acquisition on a Raspberry Pi](https://zenodo.org/records/20532086) by Victor Augusto Bertin Borges and others | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-comma.ai is not affiliated with Canimal Systems and does not endorse our products.
+The people and companies who made the recordings, and the makers of the vehicles, are not affiliated with Canimal Systems and do not endorse our products.
 
 ## MIT License
+
+For the recordings and DBC files by comma.ai.
 
 Copyright (c) 2020, Comma.ai, Inc.
 
