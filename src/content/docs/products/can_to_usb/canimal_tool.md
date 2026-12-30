@@ -259,7 +259,7 @@ canimal replay capture.log --channel 1 --from 5 --to 10 --id 0x100-0x1FF
 canimal obd pids --channel 1 --allow-send can1:0x7DF --allow-send can1:0x7E0-0x7E7
 ```
 
-Requests go out on ID 0x7DF, with flow control on 0x7E0 to 0x7E7 for long answers such as the VIN, so `--allow-send` has to cover those IDs. OBD works with 11-bit CAN only.
+Requests go out on ID 0x7DF, with flow control on 0x7E0 to 0x7E7 for long answers such as the VIN, so `--allow-send` has to cover those IDs. For a vehicle that uses 29-bit IDs, add `--extended`: requests then go out on 0x18DB33F1 and flow control on 0x18DAxxF1, where xx is the address of the ECU, so `--allow-send` has to cover those instead.
 
 `isotp` sends one ISO-TP request and prints the whole reply, for example a UDS read of the VIN from the ECU at 0x7E0, which answers on 0x7E8:
 
