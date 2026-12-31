@@ -133,7 +133,7 @@ To use captures and live frames in Wireshark, cantools, PlotJuggler, SavvyCAN, p
 | `obd` | Read live data, trouble codes and the VIN over OBD-II. |
 | `canopen` | Watch a CANopen bus (`monitor`), list nodes, [read and write objects](#canopen-objects), and send NMT commands. |
 | `bridge` | Forward frames both ways between two channels, and drop or change the ones you name. |
-| `serve` | Serve the channels over TCP as socketcand does, for python-can on macOS and Windows. |
+| `serve` | Serve the channels over TCP as socketcand does, for [python-can on macOS and Windows](/products/can_to_usb/canimal_with_other_tools/#through-canimal-serve). |
 | `update` | Install a firmware image (`.signed.bin`) with `dfu-util`. On Linux it needs `sudo`. On Windows, `canimal.exe` includes `dfu-util`. |
 | `mcp` | Run the MCP server. |
 | `install-permissions` | Linux only: one-time `sudo` step so `ip link set` on CAN links needs no password. |
