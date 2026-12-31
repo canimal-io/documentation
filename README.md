@@ -24,6 +24,10 @@ Edit Markdown in `src/content/docs/`; explicit slugs preserve public URLs. Asset
 
 See [framework decision, dependencies and rollback](review/ADR-001-framework.md) and [validation evidence](review/validation.md). Pull requests build/test and upload `docs-review` artifacts; they cannot deploy. Production needs a separate, authorized manual run on main with deploy enabled and the github-pages environment gate.
 
+## apt repository
+
+The deploy adds `https://docs.canimal.io/apt`. Its `apt` job packs the Linux `canimal` binaries of each stable release from 1.0.0 with `scripts/apt-repository.sh` and signs the index with the `APT_SIGNING_KEY` secret of the `apt-signing` environment. That job runs no npm. Without the secret nothing is deployed. Local builds do not have `/apt`. `tests/apt.sh` makes it with a throwaway key and installs from it in containers.
+
 ## Credits and licensing
 
 Documentation text and Canimal assets remain the intellectual property of Canimal Systems Inc.; this migration does not relicense them. `package.json` is deliberately UNLICENSED. Astro, Starlight and Pagefind are open-source dependencies with their own licenses. Their notices are retained in [THIRD-PARTY-NOTICES.txt](public/THIRD-PARTY-NOTICES.txt), distributed with the site. Starlight's visible attribution is retained.

@@ -70,7 +70,13 @@ assert.ok(!('pull_request_target' in workflow.on));
 assert.deepEqual(workflow.permissions, { contents: 'read' });
 assert.equal(workflow.jobs.check.permissions, undefined);
 assert.equal(workflow.jobs.deploy.if, "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy == true");
-assert.equal(workflow.jobs.deploy.needs, 'check');
+assert.deepEqual(workflow.jobs.deploy.needs, ['check', 'apt']);
+// The apt signing key: only in the signing step, in a job that runs no npm.
+assert.equal(workflow.jobs.apt.if, workflow.jobs.deploy.if);
+assert.equal(workflow.jobs.apt.environment.name, 'apt-signing');
+assert.deepEqual(workflow.jobs.apt.steps.map(s => s.run).filter(Boolean), ['build', 'sign'].map(c => `scripts/apt-repository.sh ${c} "$RUNNER_TEMP/apt"`));
+assert.equal(read('.github/workflows/docs.yml').split('secrets.').length, 2, 'One use of a secret');
+assert.ok(workflow.jobs.apt.steps[2].env.APT_SIGNING_KEY);
 assert.equal(workflow.jobs.deploy.environment.name, 'github-pages');
 assert.equal(workflow.on.workflow_dispatch.inputs.deploy.default, false);
 for (const step of workflow.jobs.check.steps) assert.ok(!/deploy-pages|configure-pages|upload-pages-artifact/.test(step.uses ?? ''));
@@ -152,7 +158,8 @@ assert.deepEqual(onlyPre.older.map(r => r.version), ['10.0.0-rc1']);
 // Same rule as the firmware release workflow. An email address is allowed.
 // Public repositories that release text may name or link to, as org/repo. Everything else under
 // canimal-io, and any other GitHub PR, issue, compare, blob, tree or commit link, is rejected.
-const PUBLIC_REPOS = ['canimal-io/documentation'];
+// canimal-io/tap is how Homebrew writes canimal-io/homebrew-tap.
+const PUBLIC_REPOS = ['canimal-io/documentation', 'canimal-io/homebrew-tap', 'canimal-io/tap'];
 // Internal ticket ids. Part numbers and standards (OBD-2, RT-1062, SHA-256) are fine.
 const TICKET_ID = /\b(ENG|OPS|CSI)[- ]?[0-9]+\b/i;
 const isPublicRepo = slug => PUBLIC_REPOS.includes(slug.toLowerCase().replace(/\.git$/, ''));
@@ -186,6 +193,7 @@ assert.deepEqual(leaks('See https://github.com/canimal-io/documentation/pull/1 a
 assert.deepEqual(leaks('CAN-2.0B and can-2.0b are supported'), []);
 assert.deepEqual(leaks('Clone https://github.com/canimal-io/documentation.git or canimal-io/documentation.git'), [], 'Allowlisted repo with .git suffix');
 assert.deepEqual(leaks('See https://github.com/canimal-io/documentation.git/blob/main/x'), []);
+assert.deepEqual(leaks('brew install canimal-io/tap/canimal, from https://github.com/canimal-io/homebrew-tap'), []);
 assert.deepEqual(leaks('canimal-io/example-private.git'), ['private repo name']);
 assert.deepEqual(leaks('canimal-io/example-private'), ['private repo name']);
 assert.deepEqual(leaks('See https://github.com/canimal-io/example-private/blob/main/x'), ['private repo name', 'GitHub link']);
