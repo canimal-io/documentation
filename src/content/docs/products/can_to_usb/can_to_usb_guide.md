@@ -196,7 +196,16 @@ On macOS the `canimal` tool talks to the CAN-USB over USB. Each channel is named
 
 ### Install
 
-The Apple silicon file needs macOS 11 or later and the Intel file needs macOS 10.12 or later. The file has everything it needs, except that `canimal update` needs `dfu-util` (`brew install dfu-util`). Download `canimal-macos-arm64` (Apple silicon) or `canimal-macos-x86_64` (Intel) from the [firmware page](/products/can_to_usb/firmware/). The file is not signed by Apple, so macOS blocks the first run. Remove the block and install the file on your `PATH`:
+With [Homebrew](https://brew.sh):
+
+```sh
+brew install canimal-io/tap/canimal
+canimal --version
+```
+
+This also installs `dfu-util`, which `canimal update` needs. To upgrade later, run `brew update && brew upgrade canimal`. If you installed `canimal` by hand before, [remove that file first](/products/can_to_usb/canimal_tool/#install-with-homebrew).
+
+Without Homebrew, install the file by hand. The Apple silicon file needs macOS 11 or later and the Intel file needs macOS 10.12 or later. The file has everything it needs, except that `canimal update` needs `dfu-util` (`brew install dfu-util`). Download `canimal-macos-arm64` (Apple silicon) or `canimal-macos-x86_64` (Intel) from the [firmware page](/products/can_to_usb/firmware/). The file is not signed by Apple, so macOS blocks the first run. Remove the block and install the file on your `PATH`:
 
 ```sh
 xattr -d com.apple.quarantine canimal-macos-arm64
