@@ -9,7 +9,7 @@ slug: "products/can_to_usb/canimal_tool"
 
 It runs on Linux (x86-64 and arm64), macOS (Apple silicon and Intel) and Windows (x64). The Linux files are static, so they run on any distribution.
 
-## Install with Homebrew
+## Install with Homebrew or apt
 
 If you already put `canimal` in `/usr/local/bin` by hand, remove that file first. Otherwise it keeps running in place of the new one, or Homebrew cannot install over it:
 
@@ -17,25 +17,41 @@ If you already put `canimal` in `/usr/local/bin` by hand, remove that file first
 sudo rm /usr/local/bin/canimal
 ```
 
-On macOS, or on Linux if you use [Homebrew](https://brew.sh) there:
+macOS, with [Homebrew](https://brew.sh):
 
 ```sh
 brew install canimal-io/tap/canimal
 ```
 
-This also installs `dfu-util`, which `canimal update` needs. If you removed a file from `/usr/local/bin`, open a new terminal, and change the path in your MCP settings to the one `command -v canimal` shows.
+Debian 12, Ubuntu 20.04, Raspberry Pi OS (64-bit) and later:
 
-To upgrade `canimal` later:
+```sh
+sudo mkdir -p /etc/apt/keyrings
+sudo wget -O /etc/apt/keyrings/canimal.asc https://docs.canimal.io/apt/canimal.asc
+sudo wget -O /etc/apt/sources.list.d/canimal.sources https://docs.canimal.io/apt/canimal.sources
+sudo apt update
+sudo apt install canimal
+```
+
+Both also install what `canimal update` needs: `dfu-util`, and on Linux `curl`. If you removed a file from `/usr/local/bin`, open a new terminal, and change the path in your MCP settings to the one `command -v canimal` shows.
+
+To upgrade `canimal` later with Homebrew:
 
 ```sh
 brew update && brew upgrade canimal
+```
+
+With apt:
+
+```sh
+sudo apt update && sudo apt install canimal
 ```
 
 This upgrades the tool. The firmware in the CAN-USB changes only when you run `canimal update`.
 
 ## Download
 
-Without Homebrew, and on Windows, download the file for your system from the ["canimal command-line tool" section](/products/can_to_usb/firmware/) of the firmware page. The page shows the SHA-256 of each file and the steps for the first run.
+Without Homebrew or apt, and on Windows, download the file for your system from the ["canimal command-line tool" section](/products/can_to_usb/firmware/) of the firmware page. The page shows the SHA-256 of each file and the steps for the first run.
 
 | System | File |
 | --- | --- |
