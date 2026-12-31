@@ -54,11 +54,43 @@ VAL_ 512 Fault 0 "OK" 1 "Overheated" ;
 | --- | --- |
 | `send` | Send a frame or a DBC message, with the options of [`canimal send`](/products/can_to_usb/canimal_tool/#sending). With `--period` and no `--count` it goes on until the test ends, or until a later step like it sends the same ID. |
 | `expect` | Wait for a frame or a signal value, with the options of [`canimal expect`](/products/can_to_usb/canimal_tool/#wait-for-a-frame-or-a-value). `--min` and `--max` are the limits of a signal. A value equal to a limit passes. |
+| `uds` | Send one diagnostic request and check the answer, from tool version 1.4.0. See [Check a part over UDS](#check-a-part-over-uds). |
 | `wait 500` | Wait 500 ms. |
 
 - The name in front of a step ends with a colon. Put it in double quotes when it has spaces.
 - `#` starts a comment. `==` and `>` need no quotes in the file.
 - `--channel` and `--dbc` on the command line are for the steps that do not give their own. The path of a DBC file given in a step is relative to the test file.
+
+## Check a part over UDS
+
+From tool version 1.4.0, a `uds` step sends one diagnostic request and checks the answer. This file reads the software version, checks that no confirmed faults are stored, writes the serial number and reads it back:
+
+```text
+Software: uds did --tx 0x7E0 --rx 0x7E8 --did F195 --expect-text SW-1.2
+Faults: uds dtc --tx 0x7E0 --rx 0x7E8 --mask 08
+"Write serial": uds write --tx 0x7E0 --rx 0x7E8 --did F18C --text {serial} --session 03 --key-program ./key.sh
+"Read serial": uds did --tx 0x7E0 --rx 0x7E8 --did F18C --expect-text {serial}
+```
+
+`{serial}` is the text given with `--serial`. The report has the value that each step read. This was tested with a simulated part, not yet with a real ECU.
+
+- The steps are `did` (one `--did`), `dtc`, `write`, `clear`, `routine` and `reset`, with the options of [`canimal uds`](/products/can_to_usb/canimal_tool/#uds-write-clear-faults-run-a-routine-reset).
+- `--expect-text` compares text, without the padding at its end. `--expect-data` compares bytes in hex, also the result of a `routine`, and the report then shows the bytes.
+- `dtc` passes when the part reports no fault for `--mask`. Use `08` for confirmed faults. With the default `FF`, many parts report every fault they know. If the part supports none of the status bits in the mask, the step fails.
+- `--tx` is the physical request ID of the part, not `0x7DF`. The flow control for a long answer goes out on it too.
+- A part drops its session and locks again about 5 seconds after the last request. Give `--session` and the key on every step that needs them.
+- A wrong value, a negative response or no answer is a failed part (exit code 1). Bus-off, a request that no node acknowledges, lost frames or a key program that fails is no result (exit code 4).
+
+Starting the session again can stop a running routine. For a routine that takes longer, keep the session with a tester present in the background, and give no `--session` on the step that reads the result:
+
+```text
+send --id 0x7DF --data 023E80 --period 2000
+uds routine --tx 0x7E0 --rx 0x7E8 --routine 0203 --action start --session 03
+wait 10000
+uds routine --tx 0x7E0 --rx 0x7E8 --routine 0203 --action result --expect-data 00
+```
+
+The tester present goes on until the test ends.
 
 ## Run it
 

@@ -108,38 +108,101 @@ sed 's/usb:[0-9A-Fa-f]*:\([0-9]\) /can\1 /' can1.log > can1-savvy.log
 
 Then load `can1-savvy.log` and the DBC file in SavvyCAN and graph the signals. We checked the file format against SavvyCAN's source, not in its window.
 
-## python-can on macOS
+## python-can on macOS and Windows
 
-[python-can](https://python-can.readthedocs.io/) works with the CAN-USB on macOS through two interfaces. Tested on an Apple silicon Mac with python-can 4.6.1, firmware 0.1.4 and channel 0 wired to channel 1.
+[python-can](https://python-can.readthedocs.io/) reaches the CAN-USB in two ways:
 
-| Interface | Works | Channels | Notes |
-| --- | --- | --- | --- |
-| `candle` (`python-can-candle`) | Yes | 0, 1 and 2 | Send on one channel, receive on another. Opened 10 times in a row without error. Needs no libusb. |
-| `gs_usb` | Yes, with a retry | 0 only | About half of the opens fail with `usb.core.USBError: [Errno 13] Access denied (insufficient permissions)`. Retrying works. Needs libusb. |
+- [Directly](#directly) with the `candle` interface. It can use CAN FD on channel 0. While your program has the unit open, no other program can use it, `canimal` included.
+- [Through `canimal serve`](#through-canimal-serve) with the `socketcand` interface. Other `canimal` commands can run at the same time, for example a capture. Classic CAN only.
 
-Use `candle`. Install it, then send on channel 0 and receive on channel 1:
+The examples send one frame on channel 0 and receive it on channel 1, with the two channels wired together at 500 kbit/s and both 120 ohm resistors on. Install python-can on macOS:
 
 ```sh
+python3 -m venv .venv
+. .venv/bin/activate
 pip install "python-can[candle]"
 ```
 
+On Windows, in PowerShell:
+
+```powershell
+py -m venv .venv
+.venv\Scripts\python -m pip install "python-can[candle]"
+```
+
+On Windows, `candle` also needs the [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) for your processor. Without it, `candle` stops with `DLL load failed while importing bindings`. `canimal serve` does not need it.
+
+Save an example as `example.py`. Run it with `python example.py` on macOS and `.venv\Scripts\python example.py` on Windows.
+
+Set the bit rate and turn on the resistors. On a bus that already has two 120 ohm resistors, use `--termination 0`:
+
+```sh
+canimal setup --channel 0 --bitrate 500000 --termination 120 --up
+canimal setup --channel 1 --bitrate 500000 --termination 120 --up
+```
+
+### Directly
+
 ```python
-import time
 import can
 
 with can.Bus(interface="candle", channel=[0, 1], bitrate=500000) as bus:
-    time.sleep(0.5)
     bus.send(can.Message(arbitration_id=0x123, data=[1, 2, 3, 4], is_extended_id=False, channel=0))
-    end = time.time() + 1.5
-    while time.time() < end:
-        msg = bus.recv(timeout=0.2)
-        if msg:
-            print(msg)
+    while msg := bus.recv(timeout=1):
+        print(msg)
 ```
 
-The output has the sent frame with `Tx` and `Channel: 0`, and the received frame with `Rx` and `Channel: 1`. `channel=[0, 1, 2]` opens all three channels. `termination=True` turns on the 120 ohm resistors on the channels you open, and the device keeps the setting. Opening a channel with `fd=True, data_bitrate=2000000` works on channel 0. A CAN FD frame was not sent.
+This prints the sent frame with `Tx` and `Channel: 0`, and the received frame with `Rx` and `Channel: 1`. `channel=[0, 1, 2]` opens all three channels. Your program sets the bit rate, and the resistors stay as `canimal setup` left them.
 
-`gs_usb` needs libusb and a retry loop:
+If a `canimal` command or another program is using the unit, `candle` stops with `Cannot open device` on macOS and `Device not found!` on Windows.
+
+### CAN FD, directly
+
+Channel 0 can send and receive CAN FD. This example uses the unit's internal loopback, so it needs no second CAN FD node. The frame comes back to channel 0 and does not go out on the bus:
+
+```python
+import can
+
+with can.Bus(interface="candle", channel=0, fd=True, bitrate=500000, data_bitrate=2000000, loop_back=True) as bus:
+    bus.send(can.Message(arbitration_id=0x123, data=bytes(range(64)), is_extended_id=False, is_fd=True, bitrate_switch=True))
+    while msg := bus.recv(timeout=1):
+        print(msg)
+```
+
+This prints the 64-byte frame twice, with `Tx` and with `Rx`. To send on a bus, remove `loop_back=True`. Another CAN FD node with the same bit rates must be there to acknowledge the frame. We ran this example in loopback only, not with a second CAN FD node.
+
+### Through canimal serve
+
+Set the bit rate with `canimal setup`, as above. Then start the server and leave it running:
+
+```sh
+canimal serve
+```
+
+In another terminal, run this example:
+
+```python
+import can
+
+server = {"interface": "socketcand", "host": "127.0.0.1", "port": 29536}
+with can.Bus(channel="can0", **server) as can0, can.Bus(channel="can1", **server) as can1:
+    can0.send(can.Message(arbitration_id=0x123, data=[1, 2, 3, 4], is_extended_id=False))
+    print(can1.recv(timeout=2))
+```
+
+This prints the received frame with `Rx` and `Channel: can1`. Limits of `serve`:
+
+- Classic CAN only. python-can refuses to send a CAN FD frame, and CAN FD frames on the bus are not passed on.
+- Remote frames are not sent and not passed on.
+- python-can cannot set the bit rate. Its `bitrate` is ignored.
+- A program does not get back the frames it sent.
+- `can.detect_available_configs()` does not find the server.
+
+### The gs_usb interface
+
+python-can also has a `gs_usb` interface. Use `candle` instead: `gs_usb` reaches channel 0 only, and on macOS 6 of 8 opens failed with `usb.core.USBError: [Errno 13] Access denied (insufficient permissions)`. Retrying works. It needs libusb. On Windows, without libusb, it stops with `usb.core.NoBackendError: No backend available`. Receiving frames with `gs_usb` was not tested.
+
+On macOS:
 
 ```sh
 brew install libusb
@@ -164,11 +227,12 @@ bus.send(can.Message(arbitration_id=0x123, data=[1, 2, 3, 4], is_extended_id=Fal
 bus.shutdown()
 ```
 
-With `gs_usb`, frames sent on channel 0 went onto the bus. They showed up as error frames, because no other node on the bus was acknowledging them. Receiving frames from another node was not tested, because the only other node was channel 1 of the same unit, which `gs_usb` cannot reach.
+### Tested versions
 
-Only one program can hold the device at a time. While a Python program has it open, `canimal` reports `could not open interface for exclusive access`. Close one before you start the other.
+The `candle` and `canimal serve` examples were run as printed, with firmware 1.3.1, `canimal` 1.3.1, python-can 4.7.0, python-can-candle 1.2.4 and candle-api 0.0.12, on:
 
-python-can on Windows was not tested.
+- macOS 26.6.2 on Apple silicon, with Python 3.14.6.
+- Windows 11 on Arm, with Python 3.13.17. Windows on an x64 processor was not tested.
 
 ## MF4 and other formats
 
