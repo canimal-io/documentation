@@ -162,7 +162,9 @@ sudo ip link set can0 up
 
 ## Sending
 
-`canimal send` and `canimal replay` check the frames before anything goes out. They refuse the whole send when the channel is down or listen-only, when a frame breaks the rules, or when the frame rate is above `--max-rate` (default 10000 frames per second). `--allow-send` limits what may go out, for example `can1:0x100-0x1FF`, `can1:0x123`, `can1` or `0x100-0x1FF`. Repeat it for several. A bare `--allow-send` allows anything. The MCP server applies the same checks. Every frame sent is added to the send log, `~/.local/state/canimal/send.log` (or under `$XDG_STATE_HOME`), as one JSON line with the time, unit, channel, ID, data and caller. A send that repeats until it is stopped gets one line at the start and one at the end, with the count.
+`canimal send` and `canimal replay` check the frames before anything goes out. They refuse the whole send when the channel is down or listen-only, when a frame breaks the rules, or when the frame rate is above `--max-rate` (default 10000 frames per second). `--allow-send` limits what may go out, for example `can1:0x100-0x1FF`, `can1:0x123`, `can1` or `0x100-0x1FF`. Repeat it for several. A bare `--allow-send` allows anything. The MCP server applies the same checks. Every frame sent is added to the send log, `~/.local/state/canimal/send.log` (or under `$XDG_STATE_HOME`), as one JSON line with the time, unit, channel, ID, data and caller. A send that repeats until it is stopped gets one line at the start and one at the end, with the count. From tool version 1.3.1, `send.log` is renamed to `send.log.1` at 50 MB, replacing the older one, so about 100 MB of sends is kept.
+
+From tool version 1.3.1, `send` and `replay` exit with 1 when no other node acknowledged the frames, or when the channel went bus-off while they ran. That includes a `send` you stop with Ctrl-C. On macOS and Windows, bus-off detection also needs firmware 1.3.1.
 
 Sending needs the channel in normal mode. The setup above left channel 1 listen-only, so switch it first:
 
