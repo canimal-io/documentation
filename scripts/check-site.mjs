@@ -123,6 +123,8 @@ function checkManifest(manifest, publicDir) {
 }
 const manifest = JSON.parse(read('src/data/firmware/can-usb.json'));
 checkManifest(manifest, 'public');
+// `canimal update` reads the same list from the site.
+assert.deepEqual(JSON.parse(read('dist/firmware/can-usb.json')), manifest);
 const fixture = JSON.parse(read('tests/fixtures/firmware/can-usb.json'));
 checkManifest(fixture, 'tests/fixtures/firmware/public');
 assert.ok(fixture.releases.every(r => r.hw_revisions && r.min_bootloader));
