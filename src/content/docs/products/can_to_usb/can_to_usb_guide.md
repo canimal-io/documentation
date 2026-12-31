@@ -420,11 +420,13 @@ Several `canimal` commands can use one unit at the same time, so you can capture
 
 ### Update the firmware
 
-`canimal.exe` includes `dfu-util`, so there is nothing else to install. Download the firmware image (`.signed.bin`) from the [firmware page](/products/can_to_usb/firmware/), then:
+`canimal.exe` includes `dfu-util`, so there is nothing else to install. Run:
 
 ```powershell
-canimal update canimal-can-usb-<version>.signed.bin
+canimal update
 ```
+
+It finds the latest firmware and asks before it installs it. Before tool version 1.4.0, download the firmware image (`.signed.bin`) from the [firmware page](/products/can_to_usb/firmware/) and give the file: `canimal update canimal-can-usb-<version>.signed.bin`.
 
 If the update is interrupted, run the same command again. A unit on firmware 0.1.4 or older needs one update from Linux or macOS first, or the WinUSB driver installed with Zadig, including for the update-mode device (1d50:0005) that appears during the update. See [Install](#install-1) above.
 

@@ -117,11 +117,12 @@ To use captures and live frames in Wireshark, cantools, PlotJuggler, SavvyCAN, p
 | `name` | Give a unit a name to use instead of its serial number. |
 | `identify` | Blink one channel's LED so you can tell which unit it is. `--off` stops a blink started from another terminal (macOS and Windows). |
 | `capture` | Capture frames from one or more channels to a candump, ASC, BLF or pcapng file (`--format`). `--wireshark` shows the capture live in Wireshark. `--out -` writes to standard output. With a `--trigger` option it [saves what happened around a fault](#capture-around-a-fault). |
-| `summarize` | Per-ID summary of a capture. |
+| `summarize` | Per-ID summary of a capture, or [live](#see-what-is-on-the-bus) with `--live`. |
 | `decode` | Decode a capture, or live frames (`--live`), with a DBC file. `--format jsonl` or `csv` prints one line per frame or one row per value as frames arrive. `--udp HOST:PORT` sends each JSON line to that address, for PlotJuggler. `--format mcap -o FILE` writes a file for Foxglove from a capture. |
 | `diff` | Compare a baseline capture with an action capture: which IDs, bytes and bits differ. |
 | `find` | Find the bits of a log that carry a value you know, from a CSV of time and value or from OBD-II answers in the same log. |
 | `j1939 decode`, `j1939 nodes` | Decode J1939 PGNs and SPNs, with the active faults (DM1) of each source, and list the claimed addresses and NAMEs. |
+| `j1939 request` | [Ask for a PGN](#ask-for-a-pgn), such as the component ID or stored faults. |
 | `health` | Watch error frames (warning, passive, bus-off, restart) with times and likely causes. Exits with 1 on a problem. From tool version 1.2.1 it also finds bus errors on a listen-only channel, see [Bus errors in listen-only mode](#bus-errors-in-listen-only-mode). |
 | `stats` | Show the device's TX queue depths, dropped RX frames and USB latency. `--clear` zeroes them and `--watch` repeats every second. |
 | `send` | Send CAN frames on one channel, by ID and data, or a DBC message by name (`--dbc`, `--message`, `--set`), with a [counter and a checksum](#counter-and-checksum) if the message has them. `--file` sends [all the messages of a car or machine](#all-the-messages-of-a-car-or-machine). |
@@ -354,8 +355,56 @@ canimal uds write --channel 0 --tx 0x7E0 --rx 0x7E8 --did F18C --text SN-000042 
 | `--key-program` | Unlock the part with the key your own program calculates. |
 | `--security-level` | The level to unlock (hex, odd, default 01). |
 
+From tool version 1.4.0, `canimal uds did` and `canimal uds dtc` take these options too, for parts that answer some reads only then.
+
 - `canimal` runs your program with the level and the seed in hex, such as `./key.sh 01 11223344`. The program prints the key in hex, within 4 seconds. On Windows it has to be an `.exe` or `.bat` file.
 - The send log holds the frames `canimal` sends, so it holds the key. It also holds the command line, with the value of `--key`. The seed comes from the part and is not in it.
+
+### Ask for a PGN
+
+Many J1939 values are sent only when a tool asks for them: the component ID, the software version, stored faults. From tool version 1.4.0, `canimal j1939 request` asks and prints the answers. Long answers are put together. This was tested with a simulated node, not yet with a real ECU.
+
+From every node:
+
+```sh
+canimal j1939 request 65259 --channel 0
+```
+
+From address 0x00 only:
+
+```sh
+canimal j1939 request 65259 --channel 0 --to 0x00
+```
+
+```
+SRC  MODE     BYTES  DATA                                                                           TEXT
+00   RTS/CTS     26  43 41 4E 49 4D 41 4C 2A 43 41 4E 2D 55 53 42 2A 53 4E 2D 30 30 30 30 34 32 2A  CANIMAL*CAN-USB*SN-000042*
+```
+
+| PGN | What |
+|---|---|
+| 65259 | Component ID: make, model, serial number |
+| 65242 | Software identification |
+| 65260 | VIN |
+| 65227 | DM2, stored faults (shown as raw bytes) |
+
+- The channel must be up in normal mode. J1939 usually runs at 250 kbit/s: `canimal setup --channel 0 --bitrate 250000 --listen-only off --up`.
+- Add `--dbc your.dbc` to decode the signals of the answer, and `--json` for a script.
+- An answer must start within 1.25 s; `--timeout` changes that.
+- A node that refuses shows `not supported (NACK)`, `access denied` or `busy, ask again later`.
+- The exit code is 0 when a node answered, 1 when none did or all refused, and 2 when the send was refused.
+- canimal asks from address 0xF9, the one for a diagnostic tool, and does not claim it. If another tool on the bus uses it, choose another with `--source`.
+- Asking for 65228 (DM3) or 65235 (DM11) makes a node clear its faults.
+- To limit what may go out: `--allow-send can0:0x18EA00F9 --allow-send can0:0x1CEC00F9` allows a request to address 0x00 and the frames that a long answer needs.
+
+### A single ECU on the bench
+
+`canimal j1939 decode --live` and `nodes --live` listen without acknowledging. If the ECU is the only other node, its frames then never complete and nothing arrives. Set the channel to normal mode and add `--normal`:
+
+```sh
+canimal setup --channel 0 --bitrate 250000 --listen-only off --up
+canimal j1939 nodes --live --normal --channel 0
+```
 
 ### Wait for a frame or a value
 
@@ -409,7 +458,7 @@ The mean period was 10.0245 ms on macOS, 10.0068 ms in the Windows virtual machi
 
 ## MCP server
 
-`canimal mcp` runs an MCP server on standard input and output. An AI assistant that supports MCP can then use the adapter. Its 31 tools are `devices`, `name`, `status`, `stats`, `identify`, `health`, `setup`, `send`, `replay`, `obd`, `uds`, `isotp_request`, `canopen_monitor`, `canopen_nodes`, `canopen_sdo_read`, `canopen_sdo_write`, `canopen_nmt`, `expect`, `capture`, `capture_start`, `bridge_start`, `bridge_rules`, `bridge_stats`, `stop`, `frames`, `summarize`, `decode`, `j1939_decode`, `j1939_nodes`, `diff` and `find`.
+`canimal mcp` runs an MCP server on standard input and output. An AI assistant that supports MCP can then use the adapter. Its 32 tools are `devices`, `name`, `status`, `stats`, `identify`, `health`, `setup`, `send`, `replay`, `obd`, `uds`, `isotp_request`, `canopen_monitor`, `canopen_nodes`, `canopen_sdo_read`, `canopen_sdo_write`, `canopen_nmt`, `expect`, `capture`, `capture_start`, `bridge_start`, `bridge_rules`, `bridge_stats`, `stop`, `frames`, `summarize`, `decode`, `j1939_decode`, `j1939_nodes`, `j1939_request`, `diff` and `find`.
 
 The tools take the same unit and channel as the command line and return the same data as `--json`. `capture` writes every frame to a file in `~/.local/share/canimal/captures` and returns the file's path, the counts and a per-ID summary of up to 50 IDs, not the frames. It needs the channel up in listen-only mode unless `normal` is set (then the adapter acknowledges frames), and runs for at most 60 seconds (default 10).
 
@@ -419,7 +468,7 @@ From tool version 1.3.0, `uds` can also `write`, `clear`, run a `routine` and `r
 
 `decode` takes a time range (`from` and `to`, in seconds from the first frame). When a recording has more rows than fit in one answer, it keeps the lowest and the highest value of each time step, so a short dip or peak still shows, and says what it left out.
 
-The server can send frames. `--allow-send` limits what it may send, with the same values as `canimal send`. `--read-only` makes it refuse `send`, `obd`, `uds`, `isotp_request`, `canopen_sdo_read`, `canopen_sdo_write`, `canopen_nmt`, `replay`, `bridge_start`, and `expect` with `send`. Even then, the `setup` tool can change bit rate, termination and listen-only (on Linux only if the rights are there), and `capture` with `normal` set acknowledges frames on the bus. `--max-rate` sets one frame rate cap (default 10000) for all its sends. Frames sent through the server go to the same send log.
+The server can send frames. `--allow-send` limits what it may send, with the same values as `canimal send`. `--read-only` makes it refuse `send`, `obd`, `uds`, `isotp_request`, `j1939_request`, `canopen_sdo_read`, `canopen_sdo_write`, `canopen_nmt`, `replay`, `bridge_start`, and `expect` with `send`. Even then, the `setup` tool can change bit rate, termination and listen-only (on Linux only if the rights are there), and `capture` with `normal` set acknowledges frames on the bus. `--max-rate` sets one frame rate cap (default 10000) for all its sends. Frames sent through the server go to the same send log.
 
 On Linux, the `setup` tool never asks for a password. Without the rights, it returns the `sudo ip link` commands for you to run.
 
@@ -430,7 +479,7 @@ claude mcp add canimal -- canimal mcp --read-only
 claude mcp add canimal-send -- canimal mcp --allow-send can1:0x100-0x1FF --max-rate 1000
 ```
 
-Claude Desktop: add this under `mcpServers` in `claude_desktop_config.json`, then restart Claude Desktop. For a server that sends no frames, put `"--read-only"` in place of `"--allow-send"` and its value. Claude Desktop does not use your shell's `PATH`, so give the full path to the file. On Windows, give the full path to `canimal.exe`.
+Claude Desktop: add this under `mcpServers` in `claude_desktop_config.json`, then restart Claude Desktop. For a server that sends no frames, put `"--read-only"` in place of `"--allow-send"` and its value. Claude Desktop does not use your shell's `PATH`, so give the full path to the file, as `command -v canimal` shows it. On Windows, give the full path to `canimal.exe`.
 
 ```json
 "canimal": { "command": "/usr/local/bin/canimal", "args": ["mcp", "--allow-send", "can1:0x100-0x1FF"] }
@@ -463,4 +512,20 @@ These need firmware 0.1.4 or later:
 
 On Linux, `stats` needs USB access, so run it with `sudo`. `identify` needs root too, unless `sudo canimal install-permissions` has been run and you have logged out and in again.
 
-From tool version 1.0.0, `canimal update` works on Linux, macOS and Windows. On Windows, `canimal.exe` includes `dfu-util`; `canimal --licenses` shows its licenses. On Linux and macOS, install `dfu-util` first, and on Linux run it with `sudo`. If an update is interrupted and the unit stays in update mode, run `canimal update` again. Units on firmware 0.1.4 or older need a one-time update from Linux or macOS, or the WinUSB driver installed with Zadig, including for the update-mode device (1d50:0005) that appears during the update, before Windows can update them. The [firmware page](/products/can_to_usb/firmware/) has the download and the manual steps.
+### Update the firmware
+
+From tool version 1.4.0, `canimal update` finds the latest firmware on docs.canimal.io, shows it next to the version on the CAN-USB, and asks before it installs it:
+
+```
+$ canimal update
+500100C5103211D7  firmware 1.3.1, latest is 1.4.0
+Update now? [y/N] y
+```
+
+- With several units attached, add `--unit` and the name or serial number.
+- When docs.canimal.io can't be reached, `canimal` says so and offers the firmware of its own version, which it contains.
+- It sends nothing about your CAN-USB. `canimal update` without a file is the only command that goes online.
+- In a script there is no one to ask, so give the file: `canimal update canimal-can-usb-<version>.signed.bin`. It is installed without a question.
+- `canimal devices` says when a CAN-USB has older firmware than `canimal` contains.
+
+`canimal update` works on Linux, macOS and Windows from tool version 1.0.0. On Windows, `canimal.exe` includes `dfu-util`; `canimal --licenses` shows its licenses. On Linux and macOS it needs `dfu-util`, which Homebrew and apt install with `canimal`. On Linux, run it with `sudo`. If an update is interrupted and the unit stays in update mode, run `canimal update` again. Units on firmware 0.1.4 or older need a one-time update from Linux or macOS, or the WinUSB driver installed with Zadig, including for the update-mode device (1d50:0005) that appears during the update, before Windows can update them. The [firmware page](/products/can_to_usb/firmware/) has the download and the manual steps.
