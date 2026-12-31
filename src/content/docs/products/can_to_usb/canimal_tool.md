@@ -155,6 +155,37 @@ canimal: truck:1 reported 2 times that it lost received frames
 
 One report can stand for several lost frames. The CAN-USB reports a loss with the next frame it receives on that channel, so there is no report if no frame follows. With `--json` the number of reports is `overflow_reports`. Each report is also an error frame in the log, on macOS and Windows as on Linux, and `canimal bridge` counts it in `LOST`.
 
+## See what is on the bus
+
+From tool version 1.4.0, this shows a table with one row for each CAN ID, updated in place:
+
+```sh
+canimal summarize --live --channel 1
+```
+
+```
+truck:1  2253 frames  0 error frames  3 IDs  14.9 s  bus load 2.8%
+
+ID        COUNT  MIN ms  AVG ms  MAX ms  DLC  LAST DATA                DATA
+123        1407    1.16   10.00   18.53    4  7E 0F 27 00              00..FF+ 0F 27 00
+200         704    9.09   20.00   35.44    2  01 A0                    01 A0
+18FEF100    142   28.48   99.31  111.72    8  FF 00 12 FF FF FF FF FF  FF 00 12..14 FF FF FF FF FF
+```
+
+- `COUNT` is the number of frames. `MIN`, `AVG` and `MAX ms` are the time between two frames of that ID.
+- `LAST DATA` is the newest frame. Bytes that never changed are dim, so the ones that change stand out.
+- `DATA` shows the range of each byte: `A0` never changed, `12..14` is the lowest and highest value, and `00..FF+` is a counter.
+
+Press Ctrl-C to stop. `canimal` then prints the whole table, with the IDs that did not fit on the screen. `--top 10` keeps only the 10 most frequent IDs.
+
+The channel must be listen-only. To use a channel that is not, add `--normal`; the CAN-USB then acknowledges frames on the bus.
+
+For a script, set a time and use JSON. The table is printed once, at the end:
+
+```sh
+canimal summarize --live --channel 1 --duration 10 --json
+```
+
 ## Capture around a fault
 
 From tool version 1.2.0, `capture` can wait for a fault and save only what happened around it: by default the 30 seconds before it and the 5 seconds after it.
