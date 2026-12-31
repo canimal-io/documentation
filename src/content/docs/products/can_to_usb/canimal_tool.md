@@ -9,9 +9,33 @@ slug: "products/can_to_usb/canimal_tool"
 
 It runs on Linux (x86-64 and arm64), macOS (Apple silicon and Intel) and Windows (x64). The Linux files are static, so they run on any distribution.
 
+## Install with Homebrew
+
+If you already put `canimal` in `/usr/local/bin` by hand, remove that file first. Otherwise it keeps running in place of the new one, or Homebrew cannot install over it:
+
+```sh
+sudo rm /usr/local/bin/canimal
+```
+
+On macOS, or on Linux if you use [Homebrew](https://brew.sh) there:
+
+```sh
+brew install canimal-io/tap/canimal
+```
+
+This also installs `dfu-util`, which `canimal update` needs. If you removed a file from `/usr/local/bin`, open a new terminal, and change the path in your MCP settings to the one `command -v canimal` shows.
+
+To upgrade `canimal` later:
+
+```sh
+brew update && brew upgrade canimal
+```
+
+This upgrades the tool. The firmware in the CAN-USB changes only when you run `canimal update`.
+
 ## Download
 
-Download the file for your system from the ["canimal command-line tool" section](/products/can_to_usb/firmware/) of the firmware page. The page shows the SHA-256 of each file and the steps for the first run.
+Without Homebrew, and on Windows, download the file for your system from the ["canimal command-line tool" section](/products/can_to_usb/firmware/) of the firmware page. The page shows the SHA-256 of each file and the steps for the first run.
 
 | System | File |
 | --- | --- |
