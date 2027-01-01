@@ -58,6 +58,28 @@ ip -brief link show type can
 
 `lsusb` shows one line with ID `1d50:606f`, named "Geschwister Schneider CAN adapter" (the generic `gs_usb` name). `ip` lists `can0`, `can1` and `can2`, each `DOWN` until you bring it up.
 
+### Linux kernels that refuse the CAN-USB
+
+If `lsusb` shows the CAN-USB but `ip` lists no CAN interfaces, the kernel's `gs_usb` driver may be too old. Older versions take at most two channels and refuse the CAN-USB, which has three. `sudo dmesg | grep gs_usb` then shows "Driver cannot handle more that 2 CAN interfaces".
+
+| System | Kernel | CAN-USB |
+| --- | --- | --- |
+| Ubuntu 20.04 | 5.4 and 5.15 | Refused |
+| Ubuntu 22.04 | 5.15.0-171 or older | Refused |
+| Ubuntu 22.04 | 5.15.0-177 or newer | Works, without CAN FD |
+| Ubuntu 22.04 | 6.8 | Works |
+| Debian 12 | 6.1 | Works |
+
+On other systems, the driver takes three channels from Linux 5.18, and in the 5.4, 5.10 and 5.15 series from 5.4.302, 5.10.247 and 5.15.197. CAN FD needs Linux 5.18.
+
+Update the kernel if you can. On Ubuntu 22.04, `sudo apt install linux-generic-hwe-22.04` installs the 6.8 kernel. If you cannot, `canimal` 1.4.1 or later works without the driver:
+
+```sh
+sudo CANIMAL_BACKEND=usb canimal devices
+```
+
+Put `sudo CANIMAL_BACKEND=usb` before every `canimal` command. One command can use the unit at a time. `candump` and other programs that need `can0` do not work this way.
+
 ### Install the CAN utilities
 
 `candump` and `cansend` come with `can-utils`:

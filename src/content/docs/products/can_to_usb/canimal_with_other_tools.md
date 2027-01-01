@@ -108,6 +108,36 @@ sed 's/usb:[0-9A-Fa-f]*:\([0-9]\) /can\1 /' can1.log > can1-savvy.log
 
 Then load `can1-savvy.log` and the DBC file in SavvyCAN and graph the signals. We checked the file format against SavvyCAN's source, not in its window.
 
+### Live frames
+
+SavvyCAN reads and sends live frames through `canimal serve`, on Linux, macOS and Windows. This needs `canimal` 1.4.1 or later, and is classic CAN only. Set the bit rate and start the server:
+
+```sh
+canimal setup --channel 0 --bitrate 500000 --up
+canimal setup --channel 1 --bitrate 500000 --up
+canimal serve
+```
+
+On Linux, run `setup` with `sudo`, or run `sudo canimal install-permissions` once.
+
+In SavvyCAN:
+
+1. Select **Connection**, **Open Connection Window**, then **Add New Device Connection**.
+2. Tick **Manual setup** and choose **socketcand (SocketCAN over Ethernet)**. The address list stays empty, because `canimal serve` does not announce itself on the network.
+3. Type the address with the brackets, then select **Create New Connection**. This is channel 0:
+
+   ```text
+   can0@(can://127.0.0.1:29536)
+   ```
+
+For both channels, type `can0,can1@(can://127.0.0.1:29536)`. Without the brackets SavvyCAN cuts off the last digit of the port and shows no frames.
+
+In SavvyCAN's frame sender, write hex data with `0x`, such as `0x05 0x80`. It reads `80` as decimal.
+
+### Windows programs that use candle_api
+
+From firmware 1.4.1, Windows programs that use `candle_api` can open the CAN-USB. The program also needs bit rates for a 40 MHz CAN clock. SavvyCAN and cangaroo do not have them, so use SavvyCAN through `canimal serve`. python-can's `candle` interface also works with older firmware.
+
 ## python-can on macOS and Windows
 
 [python-can](https://python-can.readthedocs.io/) reaches the CAN-USB in two ways:
