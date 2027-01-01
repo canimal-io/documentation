@@ -118,6 +118,8 @@ canimal setup --channel 1 --bitrate 500000 --up
 canimal serve
 ```
 
+On Linux, run `setup` with `sudo`, or run `sudo canimal install-permissions` once.
+
 In SavvyCAN:
 
 1. Select **Connection**, **Open Connection Window**, then **Add New Device Connection**.
@@ -134,7 +136,7 @@ In SavvyCAN's frame sender, write hex data with `0x`, such as `0x05 0x80`. It re
 
 ### Windows programs that use candle_api
 
-From firmware 1.4.1, Windows programs that use `candle_api` can open the CAN-USB. The program also needs bit rates for a 40 MHz CAN clock. SavvyCAN and cangaroo do not have them, so use SavvyCAN through `canimal serve`.
+From firmware 1.4.1, Windows programs that use `candle_api` can open the CAN-USB. The program also needs bit rates for a 40 MHz CAN clock. SavvyCAN and cangaroo do not have them, so use SavvyCAN through `canimal serve`. python-can's `candle` interface also works with older firmware.
 
 ## python-can on macOS and Windows
 
