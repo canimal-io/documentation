@@ -49,6 +49,8 @@ sudo apt update && sudo apt install canimal
 
 This upgrades the tool. The firmware in the CAN-USB changes only when you run `canimal update`.
 
+The kernel of Ubuntu 20.04, and older ones of Ubuntu 22.04, refuse the CAN-USB. See [Linux kernels that refuse the CAN-USB](/products/can_to_usb/can_to_usb_guide/#linux-kernels-that-refuse-the-can-usb).
+
 ## Download
 
 Without Homebrew or apt, and on Windows, download the file for your system from the ["canimal command-line tool" section](/products/can_to_usb/firmware/) of the firmware page. The page shows the SHA-256 of each file and the steps for the first run.
@@ -95,6 +97,8 @@ canimal capture --channel 1 --duration 10 --out can1.log
 
 `capture` needs the channel to be up in listen-only mode, so the adapter does not acknowledge frames on the bus. To capture on a channel in normal mode, add `--normal`. The file format is candump unless you set `--format asc` or `--format blf`.
 
+From version 1.4.1, `canimal` also reads what `candump` prints on the screen, saved to a `.log` or `.txt` file. Record it with times, for example `candump -ta can0 > can0.log`.
+
 Decode the capture with a DBC file, and list the latest and the minimum and maximum value of each signal:
 
 ```sh
@@ -134,7 +138,7 @@ To use captures and live frames in Wireshark, cantools, PlotJuggler, SavvyCAN, p
 | `obd` | Read live data, trouble codes and the VIN over OBD-II. |
 | `canopen` | Watch a CANopen bus (`monitor`), list nodes, [read and write objects](#canopen-objects), and send NMT commands. |
 | `bridge` | Forward frames both ways between two channels, and drop or change the ones you name. |
-| `serve` | Serve the channels over TCP as socketcand does, for [python-can on macOS and Windows](/products/can_to_usb/canimal_with_other_tools/#through-canimal-serve). |
+| `serve` | Serve the channels over TCP as socketcand does, for [python-can on macOS and Windows](/products/can_to_usb/canimal_with_other_tools/#through-canimal-serve) and [SavvyCAN](/products/can_to_usb/canimal_with_other_tools/#live-frames). |
 | `update` | Install a firmware image (`.signed.bin`) with `dfu-util`. On Linux it needs `sudo`. On Windows, `canimal.exe` includes `dfu-util`. |
 | `mcp` | Run the MCP server. |
 | `install-permissions` | Linux only: one-time `sudo` step so `ip link set` on CAN links needs no password. |
